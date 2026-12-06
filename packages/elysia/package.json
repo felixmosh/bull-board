@@ -49,8 +49,8 @@
   "devDependencies": {
     "@bull-board/test-utils": "9.14.0",
     "@types/ejs": "^3.1.5",
-    "@types/node": "^22.20.5",
-    "bullmq": "^5.81.5",
+    "@types/node": "^22.20.7",
+    "bullmq": "^5.81.6",
     "elysia": "^1.4.32",
     "jest": "^30.5.2",
     "ts-jest": "^29.4.15"
