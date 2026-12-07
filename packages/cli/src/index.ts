@@ -86,7 +86,10 @@ export async function run(
 
   const { tls, sentinelTLS } =
     config.connection.mode === 'postgres' ? {} : config.connection.options;
-  if (tls?.rejectUnauthorized === false || sentinelTLS?.rejectUnauthorized === false) {
+  if (
+    (typeof tls === 'object' && tls.rejectUnauthorized === false) ||
+    sentinelTLS?.rejectUnauthorized === false
+  ) {
     log.warn(
       'Warning: TLS certificate verification is off (--tls-insecure). The connection is ' +
         'encrypted, but anyone able to intercept it can impersonate Redis.'

@@ -69,9 +69,9 @@ export class BullMQAdapter extends BaseAdapter {
   ) {
     const libName = 'bullmq';
     super(libName, options);
-    if (
-      !(queue instanceof Queue || `${(queue as Queue).metaValues?.version}`?.startsWith(libName))
-    ) {
+    if (!(
+      queue instanceof Queue || `${(queue as Queue).metaValues?.version}`?.startsWith(libName)
+    )) {
       throw new Error(`You've used the BullMQ adapter with a non-BullMQ queue.`);
     }
   }
