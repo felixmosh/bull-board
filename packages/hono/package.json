@@ -35,7 +35,7 @@
   },
   "devDependencies": {
     "@bull-board/test-utils": "9.14.0",
-    "@cloudflare/workers-types": "^5.20261202.1",
+    "@cloudflare/workers-types": "^5.20261208.1",
     "@hono/node-server": "^2.1.11",
     "bullmq": "^5.81.6",
     "hono": "^4.13.23",
