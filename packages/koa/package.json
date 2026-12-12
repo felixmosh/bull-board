@@ -41,7 +41,7 @@
   },
   "devDependencies": {
     "@bull-board/test-utils": "9.14.0",
-    "@types/koa": "^3.0.3",
+    "@types/koa": "^3.0.4",
     "@types/koa-mount": "^4.0.5",
     "@types/koa-static": "^4.0.4",
     "@types/koa-views": "^7.0.0",
