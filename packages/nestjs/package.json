@@ -37,7 +37,7 @@
     "@nestjs/common": "^11.2.12",
     "@nestjs/core": "^11.2.12",
     "@nestjs/platform-express": "^11.2.12",
-    "@types/node": "^22.20.7",
+    "@types/node": "^22.20.8",
     "@types/supertest": "^7.2.1",
     "bull": "^4.16.5",
     "bullmq": "^5.81.6",

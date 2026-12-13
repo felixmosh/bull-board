@@ -36,7 +36,7 @@
   },
   "devDependencies": {
     "@types/jest": "^30.0.0",
-    "@types/node": "^22.20.7",
+    "@types/node": "^22.20.8",
     "bullmq": "^5.81.6",
     "bullmq-v6": "npm:bullmq@^6",
     "ioredis": "^6.1.1",
