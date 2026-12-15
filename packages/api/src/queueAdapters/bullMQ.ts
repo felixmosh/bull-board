@@ -1,4 +1,4 @@
-import { FlowProducer, Job, JobSchedulerJson, Queue, type RedisClient } from 'bullmq';
+import { FlowProducer, Job, JobSchedulerJson, type JobType, Queue, type RedisClient } from 'bullmq';
 import { DATASTORES } from '../constants/datastores';
 import { STATUSES } from '../constants/statuses';
 import {
@@ -118,6 +118,13 @@ export class BullMQAdapter extends BaseAdapter {
     return typeof (this.queue as unknown as VersionedQueue).getBackend !== 'function';
   }
 
+  // A v5 app pauses its queue by moving the jobs to a `paused` list, which v6 still reads when
+  // asked for it by name. Only the Redis backend has that list; a PostgreSQL one has no client.
+  private get readsLegacyPausedList(): boolean {
+    const queue = this.queue as unknown as VersionedQueue;
+    return typeof queue.getBackend === 'function' && !!queue.getBackend()?.client;
+  }
+
   public getName(): string {
     return `${this.prefix}${this.getQueueName()}`;
   }
@@ -147,8 +154,20 @@ export class BullMQAdapter extends BaseAdapter {
     return jobs.filter((job): job is Job => !!job);
   }
 
-  public getJobCounts(): Promise<JobCounts> {
-    return this.queue.getJobCounts() as unknown as Promise<JobCounts>;
+  public async getJobCounts(): Promise<JobCounts> {
+    if (!this.readsLegacyPausedList) {
+      return this.queue.getJobCounts() as unknown as Promise<JobCounts>;
+    }
+
+    // One call, so both lists are read by the same script and a resume landing in between can
+    // neither hide a job nor count it twice.
+    const types = [...this.getJobStatuses(), STATUSES.paused] as JobType[];
+    const { paused: legacyPaused = 0, ...counts } = await this.queue.getJobCounts(...types);
+
+    return {
+      ...counts,
+      [STATUSES.waiting]: (counts[STATUSES.waiting] ?? 0) + legacyPaused,
+    } as JobCounts;
   }
 
   public getJobLogs(id: string): Promise<string[]> {
