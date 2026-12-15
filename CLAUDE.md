@@ -82,7 +82,9 @@ v6 differs from v5 in three ways that matter here, all of them covered by the ma
 - `Queue#client` is gone. Raw Redis access moved to `queue.getBackend().client`, and only the
   Redis backend has one. `BullMQAdapter` probes for `getBackend` rather than sniffing a version.
 - The `paused` job state is gone. A paused queue's jobs are stored as `waiting`, so the adapter
-  stops advertising `paused` and the UI tab disappears.
+  stops advertising `paused` and the UI tab disappears. A queue paused by a v5 app still keeps
+  its jobs in the legacy `paused` list, so on Redis the adapter counts and lists that list under
+  `waiting` too, after `wait`, which is where v6's resume moves them.
 - Queues can be backed by PostgreSQL, where there is no Redis client at all. `getRedisInfo()`
   and `getClient()` resolve `null`, the stats panel reports Postgres datastore stats instead,
   and the flow tree reuses the queue's backend so flows render the same as on Redis.
