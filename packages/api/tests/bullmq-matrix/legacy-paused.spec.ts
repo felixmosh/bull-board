@@ -78,20 +78,24 @@ if (!isV6()) {
       expect(jobs.map((job) => job.id).sort()).toEqual([...legacyIds].sort());
     });
 
-    it('pages across the wait list and the legacy paused list without gaps or repeats', async () => {
+    it('pages through the wait list and then the legacy paused list, newest first', async () => {
       const added = await queue.addBulk(
         Array.from({ length: 3 }, (_, n) => ({ name: 'current', data: { n } }))
       );
-      const allIds = [...legacyIds, ...added.map((job) => job.id!)];
+      const oldestFirst = [...legacyIds, ...added.map((job) => job.id!)];
 
-      expect((await adapter.getJobCounts())[STATUSES.waiting]).toBe(allIds.length);
+      expect((await adapter.getJobCounts())[STATUSES.waiting]).toBe(oldestFirst.length);
 
       const pages = await pageThroughWaiting(2);
-      const seen = pages.flat();
 
       expect(pages.map((page) => page.length)).toEqual([2, 2, 2, 1]);
-      expect(new Set(seen).size).toBe(seen.length);
-      expect([...seen].sort()).toEqual([...allIds].sort());
+      expect(pages.flat()).toEqual([...oldestFirst].reverse());
+    });
+
+    it('includes the legacy paused jobs in the latest view', async () => {
+      const jobs = await adapter.getJobs(adapter.getJobStatuses(), 0, 9);
+
+      expect(jobs.map((job) => job.id)).toEqual(expect.arrayContaining(legacyIds));
     });
 
     it('does not count a job twice once v6 resumes the queue', async () => {

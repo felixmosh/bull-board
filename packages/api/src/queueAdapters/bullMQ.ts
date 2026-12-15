@@ -1,4 +1,4 @@
-import { FlowProducer, Job, JobSchedulerJson, type JobType, Queue, type RedisClient } from 'bullmq';
+import { FlowProducer, Job, JobSchedulerJson, Queue, type RedisClient } from 'bullmq';
 import { DATASTORES } from '../constants/datastores';
 import { STATUSES } from '../constants/statuses';
 import {
@@ -149,7 +149,48 @@ export class BullMQAdapter extends BaseAdapter {
     return this.queue.getJob(id);
   }
 
-  public async getJobs(jobStatuses: JobStatus[], start?: number, end?: number): Promise<Job[]> {
+  public async getJobs(jobStatuses: JobStatus[], start = 0, end = -1): Promise<Job[]> {
+    if (!this.readsLegacyPausedList || !jobStatuses.includes(STATUSES.waiting)) {
+      return this.fetchJobs(jobStatuses, start, end);
+    }
+
+    if (jobStatuses.length === 1) {
+      return this.getWaitingJobs(start, end);
+    }
+
+    // The latest view reads the first page of every list on its own, so the legacy list is just
+    // one more of them.
+    return this.fetchJobs([...jobStatuses, STATUSES.paused], start, end);
+  }
+
+  /**
+   * The waiting jobs as the one list v6's resume makes of them: `wait` first, then the legacy
+   * `paused` list, which resume appends to the end of `wait`. BullMQ pages each list on its own,
+   * so the requested range is split where one list ends and the other begins.
+   */
+  private async getWaitingJobs(start: number, end: number): Promise<Job[]> {
+    const counts = await this.queue.getJobCounts(STATUSES.waiting, STATUSES.paused);
+    const waitCount = counts[STATUSES.waiting] ?? 0;
+    const legacyCount = counts[STATUSES.paused] ?? 0;
+    const lastIndex = end === -1 ? waitCount + legacyCount - 1 : end;
+
+    const jobs: Job[] = [];
+
+    if (start < waitCount) {
+      const waitEnd = Math.min(lastIndex, waitCount - 1);
+      jobs.push(...(await this.fetchJobs([STATUSES.waiting], start, waitEnd)));
+    }
+
+    if (lastIndex >= waitCount) {
+      const legacyStart = Math.max(0, start - waitCount);
+      const legacyEnd = lastIndex - waitCount;
+      jobs.push(...(await this.fetchJobs([STATUSES.paused], legacyStart, legacyEnd)));
+    }
+
+    return jobs;
+  }
+
+  private async fetchJobs(jobStatuses: JobStatus[], start: number, end: number): Promise<Job[]> {
     const jobs = (await this.queue.getJobs(jobStatuses, start, end)) as (Job | undefined)[];
     return jobs.filter((job): job is Job => !!job);
   }
@@ -161,7 +202,7 @@ export class BullMQAdapter extends BaseAdapter {
 
     // One call, so both lists are read by the same script and a resume landing in between can
     // neither hide a job nor count it twice.
-    const types = [...this.getJobStatuses(), STATUSES.paused] as JobType[];
+    const types = [...this.getJobStatuses(), STATUSES.paused];
     const { paused: legacyPaused = 0, ...counts } = await this.queue.getJobCounts(...types);
 
     return {
