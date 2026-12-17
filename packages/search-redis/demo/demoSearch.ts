@@ -10,7 +10,7 @@ const RENAME_PAGE = 100;
 
 export function createDemoSearch(options: {
   connection: Redis | Cluster;
-  indexer: RedisSearchIndexerOptions;
+  indexer?: RedisSearchIndexerOptions;
   orders: Queue;
   emails: Queue;
   payments: Queue;

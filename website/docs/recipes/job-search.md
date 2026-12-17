@@ -29,7 +29,7 @@ interface JobSearchProvider {
 
 ## Using @bull-board/search-redis
 
-If you do not keep job metadata in a database of your own, the `@bull-board/search-redis` package provides a ready-made provider. It indexes the jobs of BullMQ queues into Redis by following each queue's event stream, so jobs added by any producer are found, and it implements the diagnostics described below. `RedisSearch` holds one index and one indexer per queue, and `add(queue)` returns the provider for that queue.
+If you do not keep job metadata in a database of your own, the `@bull-board/search-redis` package provides a ready-made provider. It indexes the jobs of BullMQ queues into Redis by following each queue's event stream, so jobs added by any producer are found, and it implements the diagnostics described below. `RedisSearch` holds one index and one indexer per queue, and `add(queue)` returns the provider for that queue. `connection` is where the index is stored, and each indexer reads the event stream of its queue through the queue's own connection, so it is passed once.
 
 ```ts
 import { createBullBoard } from '@bull-board/api';
@@ -44,7 +44,6 @@ const emailsQueue = new Queue('emails', { connection });
 
 const search = new RedisSearch({
   connection,
-  indexer: { connection },
   fields: { 'data.tenantId': 'data.tenantId', name: 'name' },
 });
 

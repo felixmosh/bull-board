@@ -959,7 +959,6 @@ const run = async () => {
   )!;
   const { search, providers } = createDemoSearch({
     connection: new Redis({ ...redisOptions, maxRetriesPerRequest: null }),
-    indexer: { connection: redisOptions },
     orders: orderSearch,
     emails: welcomeEmails,
     payments,
