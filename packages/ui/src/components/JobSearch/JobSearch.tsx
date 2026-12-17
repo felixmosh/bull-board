@@ -81,16 +81,18 @@ export const JobSearch = ({ queueName, fields, active }: JobSearchProps) => {
           aria-label={t('QUEUE.SEARCH.FIELD')}
           options={fields.map((name) => ({ text: name, value: name }))}
           value={field}
-          onChange={(next) => {
-            setField(next);
-            inputRef.current?.focus();
-          }}
+          onChange={setField}
+          finalFocus={inputRef}
         />
       ) : (
         <span className={s.fieldLabel} title={t('QUEUE.SEARCH.FIELD')}>
           {field}
         </span>
       )}
+      {/* Base UI's Select adds a hidden text input, and a form with two text inputs needs a submit button for Enter to submit. */}
+      <button type="submit" className="sr-only" tabIndex={-1}>
+        {t('QUEUE.SEARCH.LABEL')}
+      </button>
       <label className={s.inputWrapper}>
         <SearchIcon />
         <input
