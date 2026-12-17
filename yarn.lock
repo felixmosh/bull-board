@@ -6506,6 +6506,15 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@types/node@npm:^22.20.5":
+  version: 22.20.8
+  resolution: "@types/node@npm:22.20.8"
+  dependencies:
+    undici-types: "npm:~6.21.0"
+  checksum: 10c0/c94ee38f2611decd5389bfadf8198e021957cb4ff42256636b78289fc8816b5d51e7e8b30df4f685d7a415b68358736e372ca9c17551eb62687ee5dce60ca6c1
+  languageName: node
+  linkType: hard
+
 "@types/node@npm:^22.20.7":
   version: 22.20.7
   resolution: "@types/node@npm:22.20.7"
@@ -8347,7 +8356,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"bullmq@npm:^5.81.6":
+"bullmq@npm:^5.81.5, bullmq@npm:^5.81.6":
   version: 5.81.6
   resolution: "bullmq@npm:5.81.6"
   dependencies:
@@ -12124,6 +12133,19 @@ __metadata:
     redis-parser: "npm:3.0.0"
     standard-as-callback: "npm:2.1.0"
   checksum: 10c0/a8b27043cf2c045dfc93f40a32ce24cf9f8b57799a37f4234c4b925c365ccf131629590f94a512f546fda2ba8ed034009c94c4933ecd44c50bc166636d929fd6
+  languageName: node
+  linkType: hard
+
+"ioredis@npm:^6.0.0":
+  version: 6.2.0
+  resolution: "ioredis@npm:6.2.0"
+  dependencies:
+    "@ioredis/commands": "npm:2.4.0"
+    debug: "npm:4.4.3"
+    denque: "npm:2.1.0"
+    redis-errors: "npm:1.2.0"
+    standard-as-callback: "npm:2.1.0"
+  checksum: 10c0/3fc0f96855f9c136aaf5a5dd01fcfc9fcb2756d1a202a7e42199b69df89fc675945c32411678f311a449b92ac7c66b1acadd987856bf277234302173198d1191
   languageName: node
   linkType: hard
 
