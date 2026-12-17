@@ -601,7 +601,7 @@ function demoIsoDay(ms: number): string {
  * replaced, where every percentile crowded into the last one or two buckets.
  */
 function buildDemoLatencyVector(totalSamples: number, peakBucket: number): number[] {
-  const vector = new Array(BUCKET_COUNT).fill(0);
+  const vector = Array.from({ length: BUCKET_COUNT }, () => 0);
   const clampIdx = (i: number) => Math.min(BUCKET_COUNT - 1, Math.max(0, i));
   const weighted: Array<[number, number]> = [
     [clampIdx(peakBucket - 1), 0.15],
