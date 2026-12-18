@@ -46,7 +46,7 @@
     "bullmq": "^5.81.6",
     "bullmq-v6": "npm:bullmq@^6",
     "express": "^5.3.0",
-    "ioredis": "^6.1.1",
+    "ioredis": "^6.2.0",
     "pg": "^8.23.1"
   },
   "devDependencies": {
