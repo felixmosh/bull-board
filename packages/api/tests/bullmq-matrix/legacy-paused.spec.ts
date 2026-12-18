@@ -4,14 +4,6 @@ import { Queue as LegacyQueue } from 'bullmq-v5';
 import { STATUSES } from '../../src/constants/statuses';
 import { connection, destroyQueue, EXPECTED_MAJOR, isV6, uniqueName } from './helpers';
 
-/**
- * BullMQ v5 pauses a queue by renaming its `wait` list to `paused`, and keeps adding to `paused`
- * until it resumes. v6 has no paused state and never reads that list when it counts or lists
- * jobs, so a queue paused by a v5 app looked empty on a v6 board until something resumed it.
- *
- * The layout is written by a real v5 queue (`bullmq-v5` is imported directly, so the project's
- * `moduleNameMapper` does not redirect it) and read back through a v6 queue on the same name.
- */
 const LEGACY_JOBS = 4;
 
 if (!isV6()) {

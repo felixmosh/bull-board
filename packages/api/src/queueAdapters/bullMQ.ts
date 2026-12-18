@@ -118,8 +118,7 @@ export class BullMQAdapter extends BaseAdapter {
     return typeof (this.queue as unknown as VersionedQueue).getBackend !== 'function';
   }
 
-  // A v5 app pauses its queue by moving the jobs to a `paused` list, which v6 still reads when
-  // asked for it by name. Only the Redis backend has that list; a PostgreSQL one has no client.
+  // Only Redis has the legacy `paused` list; a PostgreSQL backend has no client.
   private get readsLegacyPausedList(): boolean {
     const queue = this.queue as unknown as VersionedQueue;
     return typeof queue.getBackend === 'function' && !!queue.getBackend()?.client;
@@ -158,16 +157,9 @@ export class BullMQAdapter extends BaseAdapter {
       return this.getWaitingJobs(start, end);
     }
 
-    // The latest view reads the first page of every list on its own, so the legacy list is just
-    // one more of them.
     return this.fetchJobs([...jobStatuses, STATUSES.paused], start, end);
   }
 
-  /**
-   * The waiting jobs as the one list v6's resume makes of them: `wait` first, then the legacy
-   * `paused` list, which resume appends to the end of `wait`. BullMQ pages each list on its own,
-   * so the requested range is split where one list ends and the other begins.
-   */
   private async getWaitingJobs(start: number, end: number): Promise<Job[]> {
     const counts = await this.queue.getJobCounts(STATUSES.waiting, STATUSES.paused);
     const waitCount = counts[STATUSES.waiting] ?? 0;
@@ -200,8 +192,7 @@ export class BullMQAdapter extends BaseAdapter {
       return this.queue.getJobCounts() as unknown as Promise<JobCounts>;
     }
 
-    // One call, so both lists are read by the same script and a resume landing in between can
-    // neither hide a job nor count it twice.
+    // One call, so a resume in between can't hide a job or count it twice.
     const types = [...this.getJobStatuses(), STATUSES.paused];
     const { paused: legacyPaused = 0, ...counts } = await this.queue.getJobCounts(...types);
 
