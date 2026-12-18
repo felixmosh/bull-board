@@ -1,5 +1,6 @@
 import { Select } from '@base-ui/react/select';
 import cn from 'clsx';
+import type { RefObject } from 'react';
 import { CheckIcon } from '../../Icons/Check';
 import { ChevronDown } from '../../Icons/ChevronDown';
 import { Field } from '../Field/Field';
@@ -23,6 +24,7 @@ interface SelectFieldProps {
   disabled?: boolean;
   'aria-label'?: string;
   'aria-labelledby'?: string;
+  finalFocus?: RefObject<HTMLElement | null>;
 }
 
 export const SelectField = ({
@@ -38,6 +40,7 @@ export const SelectField = ({
   disabled,
   'aria-label': ariaLabel,
   'aria-labelledby': ariaLabelledBy,
+  finalFocus,
 }: SelectFieldProps) => (
   <Field label={label}>
     <Select.Root
@@ -65,7 +68,7 @@ export const SelectField = ({
             entry language list means a popup taller than the modal it opens in. Anchored below
             the trigger instead, so the popup can scroll inside its own max-height. */}
         <Select.Positioner className={s.positioner} sideOffset={4} alignItemWithTrigger={false}>
-          <Select.Popup className={s.popup}>
+          <Select.Popup className={s.popup} finalFocus={finalFocus}>
             <Select.List>
               {options.map((option) => (
                 <Select.Item key={option.value} value={option.value} className={s.item}>
