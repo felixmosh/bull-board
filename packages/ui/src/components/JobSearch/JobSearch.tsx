@@ -47,6 +47,7 @@ export const JobSearch = ({
   useEffect(() => {
     setField(active?.field ?? fields[0] ?? '');
     setSearchValue(active?.value ?? '');
+    if (active) onPageFilterChange(null);
   }, [active?.field, active?.value, fields[0]]);
 
   useEffect(() => {

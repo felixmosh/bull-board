@@ -1,6 +1,6 @@
 import type { AppJob, AppQueue } from '@bull-board/api/typings/app';
 import type { GetQueuesResponse, SearchJobsResponse } from '@bull-board/api/typings/responses';
-import { screen, waitFor } from '@testing-library/react';
+import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createMemoryHistory } from 'history';
 import { useSettingsStore } from '../../src/hooks/useSettings';
@@ -94,16 +94,17 @@ describe('filtering the loaded page', () => {
     expect(searchJobs).not.toHaveBeenCalled();
   });
 
-  it('hides the queue-wide actions but keeps the pagination', async () => {
+  it('disables the queue-wide actions and keeps the pagination', async () => {
     const { container } = renderPage({
       url: '/queue/orders?status=failed',
       queue: { searchable: false, jobs },
     });
-    await screen.findByText('QUEUE.ACTIONS.CLEAN_ALL');
+    const cleanAll = await screen.findByRole('button', { name: 'QUEUE.ACTIONS.CLEAN_ALL' });
+    expect((cleanAll as HTMLButtonElement).disabled).toBe(false);
 
     await userEvent.type(screen.getByRole('searchbox'), '42');
 
-    expect(screen.queryByText('QUEUE.ACTIONS.CLEAN_ALL')).toBeNull();
+    expect((cleanAll as HTMLButtonElement).disabled).toBe(true);
     expect(container.querySelector('.pagination')).not.toBeNull();
   });
 
@@ -131,6 +132,26 @@ describe('filtering the loaded page', () => {
     await waitFor(() => expect(getJob).toHaveBeenCalled());
     await screen.findByText('QUEUE.SEARCH.PAGE.EMPTY');
     expect(history.location.pathname).toBe('/queue/orders');
+  });
+
+  it('does not bring an old page filter back when a search is cleared', async () => {
+    const { history } = renderPage({
+      url: '/queue/orders?field=data.tenantId&q=42',
+      queue: { jobs },
+      searchResponses: [{ results: [] }, { results: [] }],
+    });
+    await userEvent.click(await screen.findByRole('combobox'));
+    await userEvent.click(await screen.findByRole('option', { name: 'QUEUE.SEARCH.PAGE.FIELD' }));
+    await waitFor(() => expect(history.location.search).toBe(''));
+
+    act(() => history.goBack());
+    await waitFor(() => expect(history.location.search).toBe('?field=data.tenantId&q=42'));
+    await userEvent.click(screen.getByRole('searchbox'));
+    await userEvent.keyboard('{Escape}');
+
+    expect(history.location.search).toBe('');
+    expect((screen.getByRole('searchbox') as HTMLInputElement).value).toBe('');
+    await screen.findByText('41', { exact: false });
   });
 
   it('is an extra choice next to the fields of a provider and takes the typed value over', async () => {

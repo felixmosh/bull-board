@@ -160,11 +160,12 @@ export const QueuePage = () => {
       <StickyHeader
         actions={
           <>
-            {!isSearching && !isFiltering && queue.jobs.length > 0 && !queue.readOnlyMode && (
+            {!isSearching && queue.jobs.length > 0 && !queue.readOnlyMode && (
               <QueueActions
                 queue={queue}
                 actions={actions}
                 status={selectedStatus[queue.name]}
+                disabled={isFiltering}
                 allowRetries={
                   (selectedStatus[queue.name] == 'failed' || queue.allowCompletedRetries) &&
                   queue.allowRetries

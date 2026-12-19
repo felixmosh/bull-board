@@ -82,6 +82,7 @@
   background: transparent;
   box-shadow: none;
   font-size: 0.875rem;
+  text-overflow: ellipsis;
 }
 
 .input::-webkit-search-cancel-button,

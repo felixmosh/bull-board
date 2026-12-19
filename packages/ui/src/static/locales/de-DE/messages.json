@@ -267,7 +267,7 @@
         "PLACEHOLDER": "Nach ID oder Name filtern, Enter öffnet eine ID",
         "COUNT": "{{shown}} von {{total}} auf dieser Seite",
         "EMPTY": "Keine Jobs auf dieser Seite stimmen überein.",
-        "EMPTY_HINT": "Drücken Sie Enter, um den Job mit dieser ID aus der gesamten Queue zu öffnen."
+        "EMPTY_HINT": "Drücken Sie Enter, um den Job mit dieser ID aus der gesamten Warteschlange zu öffnen."
       },
       "INDEX": {
         "TITLE": "Suchindex",

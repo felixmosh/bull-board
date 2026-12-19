@@ -41,7 +41,7 @@ The toggle in the top-left of the header hides the sidebar and gives the content
 
 The filter box at the top of the sidebar matches queues by name and drives both the sidebar tree and the overview at once. Press `⌘K` (or `Ctrl K`) anywhere to jump straight to it. If the sidebar is collapsed, it opens first.
 
-The box under the status tabs of a queue works on jobs. Typing narrows the loaded page to the jobs whose ID or name contains the text, and the count next to the box says how many of the page's jobs are shown. Pressing `Enter` opens the job with exactly that ID, whatever its status and whichever page it is on. Press `/` to focus the box and `Esc` to clear it. While the page is filtered, the **Retry all**, **Clean all** and **Promote all** buttons are hidden, because they act on the whole status rather than on the filtered jobs.
+The box under the status tabs of a queue works on jobs. Typing narrows the loaded page to the jobs whose ID or name contains the text, and the count next to the box says how many of the page's jobs are shown. Pressing `Enter` opens the job with exactly that ID, whatever its status and whichever page it is on. Press `/` to focus the box and `Esc` to clear it. While the page is filtered, the **Retry all**, **Clean all** and **Promote all** buttons are disabled, because they act on the whole status rather than on the filtered jobs.
 
 Searching all jobs of a queue by a value in their data needs an index, which the [job search](/recipes/job-search) recipe sets up.
 
