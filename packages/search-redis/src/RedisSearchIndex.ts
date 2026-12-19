@@ -53,6 +53,7 @@ export class RedisSearchIndex {
   readonly keys: SearchKeys;
   readonly fieldNames: string[];
   readonly fieldsSignature: string;
+  readonly fixedFields: boolean;
   onExtractError?: (error: Error, jobId: string) => void;
   private readonly fields: Map<string, ResolvedField>;
 
@@ -64,6 +65,7 @@ export class RedisSearchIndex {
     this.fields = new Map(resolved.map((field) => [field.name, field]));
     this.fieldNames = resolved.map((field) => field.name);
     this.fieldsSignature = JSON.stringify([...this.fieldNames].sort());
+    this.fixedFields = resolved.every((field) => field.fixed);
 
     this.connection.defineCommand('bbSearchIndexJob', { lua: INDEX_JOB_SCRIPT });
     this.connection.defineCommand('bbSearchRemoveJob', { lua: REMOVE_JOB_SCRIPT });

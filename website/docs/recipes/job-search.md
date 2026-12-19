@@ -1,6 +1,6 @@
 # Job search
 
-A queue can be searched by job fields when its adapter is given a search provider. The provider answers the question "which job ids have this value in this field", and the board does the rest: it loads those jobs, checks their current state, and shows them with the usual job cards and actions. A queue without a provider shows no search box and behaves exactly as before.
+A queue can be searched by job fields when its adapter is given a search provider. The provider answers the question "which job ids have this value in this field", and the board does the rest: it loads those jobs, checks their current state, and shows them with the usual job cards and actions. A queue without a provider keeps the box every queue has, which filters the loaded page and opens a job by its ID, as described in [Searching](/guide/exploring-the-dashboard#searching).
 
 bull-board does not index or scan anything itself. Finding jobs by a value in their data needs an index that is written when jobs are added, and that index lives wherever you choose to keep it: your own database, a search service, or a Redis structure you maintain next to the queue.
 
@@ -75,6 +75,10 @@ await search.reindex(ordersQueue, [job.id!]);
 ```
 
 After adding, removing or renaming fields, the next indexer start reindexes every job, because the indexer records its field names and compares them. After changing the path or normalizer of a field that keeps its name, run `search.backfill()`, or `search.backfill(queue)` for one queue. A board whose field names differ from the indexer's shows the index as Degraded. Jobs that BullMQ removes without an event, through `removeOnComplete`, `removeOnFail`, `queue.clean`, `drain` or `obliterate`, need no call: the indexer drops a job whose later event finds it gone, which covers `removeOnComplete: true` and `removeOnFail: true` right away, and the sweep removes the rest.
+
+### Return values and failure reasons
+
+A field can also read what a job ends with, such as `returnvalue.orderId` or `failedReason`. The indexer then reads the job again when it completes, fails or is retried, so a search finds it by its latest outcome. Queues whose fields are all known when the job is added, such as `data.tenantId`, skip that extra read.
 
 ### Single queue classes
 
@@ -225,7 +229,7 @@ When the provider has `inspect`, the job page gains a **Search index** section a
 
 ## In the dashboard
 
-A queue with a provider shows a search box directly under its status tabs, in the bar that stays at the top while you scroll. The field to search is on the left of the box: a selector when the provider lists several fields, a label when it lists one. Press <kbd>/</kbd> anywhere on the page to focus the box, type a value and press <kbd>Enter</kbd>.
+The search box sits directly under the status tabs, in the bar that stays at the top while you scroll. The field to search is selected on the left of the box. The list holds the provider's fields, with the first one preselected, and ends with **This page**, which filters the jobs already loaded instead of asking the provider. Press <kbd>/</kbd> anywhere on the page to focus the box, type a value and press <kbd>Enter</kbd>.
 
 The matching jobs then replace the paginated job list. A **Matches** count sits next to the box, with a `+` while the provider has more results, and a **Load more** button below the list fetches the next page. On the **Latest** tab each result carries a pill with its current state, because the results mix states. On any other tab the results are narrowed to that state, and the tab is named next to the count.
 

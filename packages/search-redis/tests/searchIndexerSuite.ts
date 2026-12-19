@@ -2,6 +2,7 @@ import { FlowProducer, Job, Queue, QueueEvents, Worker } from 'bullmq';
 import IORedis from 'ioredis';
 import * as backfillModule from '../src/backfill';
 import { readStatus } from '../src/diagnostics';
+import { FieldDefinition } from '../src/fields';
 import { RedisSearchIndex } from '../src/RedisSearchIndex';
 import { IndexerErrorContext, SearchIndexer, SearchIndexerOptions } from '../src/SearchIndexer';
 import { compareStreamIds } from '../src/streamId';
@@ -189,6 +190,84 @@ export function searchIndexerSuite(): void {
 
       await until(async () => (await find('tenant', 'gone')).length === 1);
       expect(await find('tenant', 'gone')).toEqual([jobs[11].id]);
+    });
+
+    describe('fields written after a job is added', () => {
+      const outcome = (fields: Record<string, FieldDefinition>) =>
+        new RedisSearchIndex({ connection: redis, queue, fields, prefix: `${prefix}-outcome` });
+
+      it('indexes the return value once the job completes', async () => {
+        const target = outcome({
+          status: 'returnvalue.status',
+          order: (job) => job.returnvalue?.order,
+        });
+        await makeIndexer(target, { sweepEvery: false }).start();
+        const job = await queue.add('pay', {});
+        await until(async () => (await target.known([job.id as string]))[0]);
+
+        const worker = new Worker(queueName, async () => ({ status: 'paid', order: 'o-1' }), {
+          connection,
+        });
+        closables.push(worker);
+
+        await until(async () => (await find('status', 'paid', target)).length === 1);
+        expect(await find('status', 'paid', target)).toEqual([job.id]);
+        expect(await find('order', 'o-1', target)).toEqual([job.id]);
+      });
+
+      it('follows the failed reason through a retry, a final failure and a manual retry', async () => {
+        const target = outcome({ reason: 'failedReason' });
+        await makeIndexer(target, { sweepEvery: false }).start();
+        const worker = new Worker(
+          queueName,
+          async (job) => {
+            throw new Error(`boom-${job.attemptsMade}`);
+          },
+          { connection }
+        );
+        closables.push(worker);
+        const job = await queue.add('bad', {}, { attempts: 2, backoff: 1500 });
+
+        await until(async () => (await find('reason', 'boom-0', target)).length === 1);
+        await until(async () => (await find('reason', 'boom-1', target)).length === 1);
+        expect(await find('reason', 'boom-0', target)).toEqual([]);
+
+        await worker.close();
+        await ((await queue.getJob(job.id as string)) as Job).retry();
+        await until(async () => (await find('reason', 'boom-1', target)).length === 0);
+      });
+
+      it('drops a job that its last event deleted', async () => {
+        const target = outcome({ tenant: 'data.tenant', status: 'returnvalue.status' });
+        await makeIndexer(target, { sweepEvery: false }).start();
+        const job = await queue.add('gone', { tenant: 'a' }, { removeOnComplete: true });
+        await until(async () => (await find('tenant', 'a', target)).length === 1);
+
+        const worker = new Worker(queueName, async () => ({ status: 'done' }), { connection });
+        closables.push(worker);
+
+        await until(async () => (await find('tenant', 'a', target)).length === 0);
+        expect(await target.known([job.id as string])).toEqual([false]);
+      });
+
+      it('does not read a job again when its fields are fixed at add time', async () => {
+        const target = outcome({ tenant: 'data.tenant', name: 'name' });
+        await makeIndexer(target, { sweepEvery: false }).start();
+        const job = await queue.add('once', { tenant: 'a' });
+        await until(async () => (await find('tenant', 'a', target)).length === 1);
+        const getJob = jest.spyOn(queue, 'getJob');
+
+        const worker = new Worker(queueName, async () => 'ok', { connection });
+        closables.push(worker);
+        const before = Number((await redis.hget(target.keys.stats, 'lastEventAt')) ?? 0);
+        await until(async () => (await queue.getJobCounts('completed')).completed === 1);
+        await until(
+          async () => Number(await redis.hget(target.keys.stats, 'lastEventAt')) > before
+        );
+        await sleep(200);
+
+        expect(getJob).not.toHaveBeenCalledWith(job.id);
+      });
     });
 
     it('rebuilds an index whose keys were wiped while it runs', async () => {

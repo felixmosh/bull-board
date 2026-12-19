@@ -23,7 +23,7 @@ export interface SearchIndexerOptions {
   onError?: (error: Error, context: IndexerErrorContext) => void;
 }
 
-type Operation = 'index' | 'remove' | 'check';
+type Operation = 'index' | 'remove' | 'check' | 'refresh';
 
 type Streak = 'heartbeat' | 'sweep' | 'retry' | 'fields';
 
@@ -69,6 +69,13 @@ const CHECKED_EVENTS = [
   'waiting',
   'waiting-children',
 ];
+
+const ATTEMPT_ENDED_FROM = ['active', 'completed', 'failed'];
+
+function changesOutcome(event: string, prev: string | undefined): boolean {
+  if (event === 'waiting') return prev !== undefined && ATTEMPT_ENDED_FROM.includes(prev);
+  return event === 'completed' || event === 'failed' || event === 'delayed';
+}
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -244,7 +251,8 @@ export class SearchIndexer extends EventEmitter {
     events.on('removed', ({ jobId }: { jobId: string }, id: string) => push(jobId, 'remove', id));
     for (const name of CHECKED_EVENTS) {
       (events as EventEmitter).on(name, (args: Record<string, string>, id: string) => {
-        push(args.jobId, 'check', id);
+        const refresh = !this.index.fixedFields && changesOutcome(name, args.prev);
+        push(args.jobId, refresh ? 'refresh' : 'check', id);
         if (name === 'deduplicated') push(args.deduplicatedJobId, 'check', id);
       });
     }
@@ -631,12 +639,16 @@ export class SearchIndexer extends EventEmitter {
         );
         const gone = indexed.filter((_, i) => !present[i]);
         const toRead = batch
-          .filter(([, pending]) => pending.operation === 'index')
+          .filter(([, { operation }]) => operation === 'index' || operation === 'refresh')
           .map(([jobId]) => jobId)
           .concat(checked.filter((_, i) => !known[i]).map(([jobId]) => jobId));
         const jobs = (
           await Promise.all(toRead.map((jobId) => this.index.queue.getJob(jobId)))
         ).filter((job): job is Job => Boolean(job));
+        const found = new Set(jobs.map((job) => job.id));
+        for (const [jobId, { operation }] of batch) {
+          if (operation === 'refresh' && !found.has(jobId)) gone.push(jobId);
+        }
 
         await this.index.indexJobs(jobs);
         await this.index.removeJobs([...toRemove, ...gone]);
