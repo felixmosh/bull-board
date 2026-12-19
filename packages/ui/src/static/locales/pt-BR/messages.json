@@ -263,6 +263,13 @@
       "EMPTY_HINT": "Tente outra aba de status ou verifique se o valor está correto.",
       "FAILED": "A busca falhou. Tente novamente.",
       "LOAD_MORE": "Carregar mais",
+      "PAGE": {
+        "FIELD": "Esta página",
+        "PLACEHOLDER": "Filtrar por ID ou nome, Enter abre um ID",
+        "COUNT": "{{shown}} de {{total}} nesta página",
+        "EMPTY": "Nenhuma tarefa desta página corresponde.",
+        "EMPTY_HINT": "Pressione Enter para abrir a tarefa com este ID, em qualquer lugar da fila."
+      },
       "INDEX": {
         "TITLE": "Índice de busca",
         "OK": "Indexado",

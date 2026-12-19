@@ -260,6 +260,13 @@
       "EMPTY_HINT": "다른 상태 탭을 선택하거나 값에 오타가 없는지 확인하세요.",
       "FAILED": "검색에 실패했습니다. 다시 시도하세요.",
       "LOAD_MORE": "더 불러오기",
+      "PAGE": {
+        "FIELD": "이 페이지",
+        "PLACEHOLDER": "ID 또는 이름으로 필터링, Enter로 ID 열기",
+        "COUNT": "이 페이지의 {{total}}개 중 {{shown}}개",
+        "EMPTY": "이 페이지에 일치하는 작업이 없습니다.",
+        "EMPTY_HINT": "Enter를 누르면 큐 전체에서 이 ID의 작업을 엽니다."
+      },
       "INDEX": {
         "TITLE": "검색 인덱스",
         "OK": "인덱싱됨",

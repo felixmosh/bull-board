@@ -1,11 +1,18 @@
 import type { GetSearchStatusResponse } from '@bull-board/api/typings/responses';
-import { keepPreviousData, useInfiniteQuery, useMutation, useQuery } from '@tanstack/react-query';
+import {
+  keepPreviousData,
+  useInfiniteQuery,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
-import { useLocation } from 'react-router-dom';
+import { useHistory, useLocation } from 'react-router-dom';
 import { Status } from '../../typings/app';
-import { JobSearchParams } from '../utils/links';
+import { JobSearchParams, links } from '../utils/links';
 import { queryKeys } from './queryKeys';
 import { useApi } from './useApi';
+import { useSelectedStatuses } from './useSelectedStatuses';
 import { useSettingsStore } from './useSettings';
 
 const PAGE_SIZE = 20;
@@ -25,7 +32,7 @@ export function useJobSearchParams(): JobSearchParams | null {
 export function useSearchFields(queueName: string, enabled: boolean) {
   const api = useApi();
 
-  const { data } = useQuery({
+  const { data, isLoading } = useQuery({
     queryKey: queryKeys.searchFields(queueName),
     queryFn: () => api.getSearchFields(queueName),
     enabled,
@@ -33,9 +40,30 @@ export function useSearchFields(queueName: string, enabled: boolean) {
   });
 
   return {
+    loading: isLoading,
     fields: data?.fields ?? NO_FIELDS,
     diagnostics: data?.diagnostics ?? NO_DIAGNOSTICS,
   };
+}
+
+export function useOpenJob(queueName: string) {
+  const api = useApi();
+  const queryClient = useQueryClient();
+  const history = useHistory();
+  const selectedStatuses = useSelectedStatuses();
+
+  const { mutate } = useMutation({
+    mutationFn: (jobId: string) => api.getJob(queueName, jobId),
+  });
+
+  return (jobId: string) =>
+    mutate(jobId, {
+      onSuccess: (response) => {
+        if (!response.job) return;
+        queryClient.setQueryData(queryKeys.job(queueName, jobId), response);
+        history.push(links.jobPage(queueName, jobId, selectedStatuses));
+      },
+    });
 }
 
 export function useSearchIndexStatus(

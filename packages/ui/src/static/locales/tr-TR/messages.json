@@ -262,6 +262,13 @@
       "EMPTY_HINT": "Başka bir durum sekmesi deneyin veya değeri yazım hatalarına karşı kontrol edin.",
       "FAILED": "Arama başarısız oldu. Tekrar deneyin.",
       "LOAD_MORE": "Daha fazla yükle",
+      "PAGE": {
+        "FIELD": "Bu sayfa",
+        "PLACEHOLDER": "ID veya ada göre filtrele, Enter ID'yi açar",
+        "COUNT": "Bu sayfadaki {{total}} işten {{shown}} tanesi",
+        "EMPTY": "Bu sayfada eşleşen iş yok.",
+        "EMPTY_HINT": "Bu ID'ye sahip işi kuyruğun tamamından açmak için Enter'a basın."
+      },
       "INDEX": {
         "TITLE": "Arama dizini",
         "OK": "Dizinlendi",

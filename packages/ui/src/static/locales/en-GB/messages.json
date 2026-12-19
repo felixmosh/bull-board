@@ -262,6 +262,13 @@
       "EMPTY_HINT": "Try another status tab, or check the value for typos.",
       "FAILED": "The search failed. Try again.",
       "LOAD_MORE": "Load more",
+      "PAGE": {
+        "FIELD": "This page",
+        "PLACEHOLDER": "Filter by ID or name, Enter opens an ID",
+        "COUNT": "{{shown}} of {{total}} on this page",
+        "EMPTY": "No jobs on this page match.",
+        "EMPTY_HINT": "Press Enter to open the job with this ID from anywhere in the queue."
+      },
       "INDEX": {
         "TITLE": "Search index",
         "OK": "Indexed",
