@@ -908,7 +908,7 @@ __metadata:
     bullmq: "npm:^5.81.5"
     bullmq-v5-floor: "npm:bullmq@5.56.0"
     bullmq-v6: "npm:bullmq@^6"
-    ioredis: "npm:^6.0.0"
+    ioredis: "npm:^6.1.1"
     jest: "npm:^30.5.2"
     supertest: "npm:^7.3.2"
     ts-jest: "npm:^29.4.15"
@@ -12133,19 +12133,6 @@ __metadata:
     redis-parser: "npm:3.0.0"
     standard-as-callback: "npm:2.1.0"
   checksum: 10c0/a8b27043cf2c045dfc93f40a32ce24cf9f8b57799a37f4234c4b925c365ccf131629590f94a512f546fda2ba8ed034009c94c4933ecd44c50bc166636d929fd6
-  languageName: node
-  linkType: hard
-
-"ioredis@npm:^6.0.0":
-  version: 6.2.0
-  resolution: "ioredis@npm:6.2.0"
-  dependencies:
-    "@ioredis/commands": "npm:2.4.0"
-    debug: "npm:4.4.3"
-    denque: "npm:2.1.0"
-    redis-errors: "npm:1.2.0"
-    standard-as-callback: "npm:2.1.0"
-  checksum: 10c0/3fc0f96855f9c136aaf5a5dd01fcfc9fcb2756d1a202a7e42199b69df89fc675945c32411678f311a449b92ac7c66b1acadd987856bf277234302173198d1191
   languageName: node
   linkType: hard
 
