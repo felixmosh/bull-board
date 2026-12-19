@@ -226,7 +226,7 @@ export function searchIndexerSuite(): void {
           { connection }
         );
         closables.push(worker);
-        const job = await queue.add('bad', {}, { attempts: 2, backoff: 1500 });
+        const job = await queue.add('bad', {}, { attempts: 2, backoff: 4000 });
 
         await until(async () => (await find('reason', 'boom-0', target)).length === 1);
         await until(async () => (await find('reason', 'boom-1', target)).length === 1);
@@ -243,7 +243,14 @@ export function searchIndexerSuite(): void {
         const job = await queue.add('gone', { tenant: 'a' }, { removeOnComplete: true });
         await until(async () => (await find('tenant', 'a', target)).length === 1);
 
-        const worker = new Worker(queueName, async () => ({ status: 'done' }), { connection });
+        const worker = new Worker(
+          queueName,
+          async () => {
+            await sleep(500);
+            return { status: 'done' };
+          },
+          { connection }
+        );
         closables.push(worker);
 
         await until(async () => (await find('tenant', 'a', target)).length === 0);
@@ -259,12 +266,16 @@ export function searchIndexerSuite(): void {
 
         const worker = new Worker(queueName, async () => 'ok', { connection });
         closables.push(worker);
-        const before = Number((await redis.hget(target.keys.stats, 'lastEventAt')) ?? 0);
         await until(async () => (await queue.getJobCounts('completed')).completed === 1);
-        await until(
-          async () => Number(await redis.hget(target.keys.stats, 'lastEventAt')) > before
-        );
-        await sleep(200);
+        const events = await redis.xrevrange(queue.toKey('events'), '+', '-');
+        const [completedId] = events.find(([, entry]) => entry.includes('completed')) as [
+          string,
+          string[],
+        ];
+        await until(async () => {
+          const checkpoint = await redis.get(target.keys.checkpoint);
+          return checkpoint !== null && compareStreamIds(checkpoint, completedId) >= 0;
+        });
 
         expect(getJob).not.toHaveBeenCalledWith(job.id);
       });
