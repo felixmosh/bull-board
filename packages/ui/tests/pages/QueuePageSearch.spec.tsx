@@ -68,12 +68,91 @@ function renderPage({
   return { ...utils, history, getSearchFields, searchJobs };
 }
 
-it('shows no search box and asks for no fields on a queue without a provider', async () => {
-  const { getSearchFields } = renderPage({ queue: { searchable: false } });
+describe('filtering the loaded page', () => {
+  const jobs = [
+    makeJob('41'),
+    { ...makeJob('42'), name: 'Refund' },
+    { ...makeJob('abc-42'), name: 'invoice' },
+  ];
 
-  await screen.findByText('page-job', { exact: false });
-  expect(screen.queryByRole('search')).toBeNull();
-  expect(getSearchFields).not.toHaveBeenCalled();
+  it.each([
+    ['42', ['42', 'abc-42']],
+    ['#42', ['42', 'abc-42']],
+    ['REFUND', ['42']],
+  ])('narrows the page to %s without asking the server', async (text, expected) => {
+    const { container, getSearchFields, searchJobs } = renderPage({
+      queue: { searchable: false, jobs },
+    });
+
+    await userEvent.type(await screen.findByRole('searchbox'), text);
+
+    const shown = [...container.querySelectorAll('.jobId')].map((node) =>
+      node.textContent?.replace('#', '')
+    );
+    expect(shown).toEqual(expected);
+    expect(getSearchFields).not.toHaveBeenCalled();
+    expect(searchJobs).not.toHaveBeenCalled();
+  });
+
+  it('hides the queue-wide actions but keeps the pagination', async () => {
+    const { container } = renderPage({
+      url: '/queue/orders?status=failed',
+      queue: { searchable: false, jobs },
+    });
+    await screen.findByText('QUEUE.ACTIONS.CLEAN_ALL');
+
+    await userEvent.type(screen.getByRole('searchbox'), '42');
+
+    expect(screen.queryByText('QUEUE.ACTIONS.CLEAN_ALL')).toBeNull();
+    expect(container.querySelector('.pagination')).not.toBeNull();
+  });
+
+  it('opens a job that is not on the page by its id', async () => {
+    const getJob = jest.fn(() => Promise.resolve({ job: makeJob('900'), status: 'completed' }));
+    const { history } = renderPage({
+      url: '/queue/orders?status=failed',
+      queue: { searchable: false, jobs },
+      api: { getJob },
+    });
+
+    await userEvent.type(await screen.findByRole('searchbox'), ' #900 {enter}');
+
+    await waitFor(() => expect(history.location.pathname).toBe('/queue/orders/900'));
+    expect(history.location.search).toBe('?status=failed');
+    expect(getJob).toHaveBeenCalledWith('orders', '900');
+  });
+
+  it('stays on the page when no job has the id', async () => {
+    const getJob = jest.fn(() => Promise.resolve({ error: { key: 'ERRORS.JOB_NOT_FOUND' } }));
+    const { history } = renderPage({ queue: { searchable: false, jobs }, api: { getJob } });
+
+    await userEvent.type(await screen.findByRole('searchbox'), 'nope{enter}');
+
+    await waitFor(() => expect(getJob).toHaveBeenCalled());
+    await screen.findByText('QUEUE.SEARCH.PAGE.EMPTY');
+    expect(history.location.pathname).toBe('/queue/orders');
+  });
+
+  it('is an extra choice next to the fields of a provider and takes the typed value over', async () => {
+    const { history } = renderPage({
+      url: '/queue/orders?field=data.tenantId&q=42',
+      queue: { jobs },
+    });
+
+    await userEvent.click(await screen.findByRole('combobox'));
+    await userEvent.click(await screen.findByRole('option', { name: 'QUEUE.SEARCH.PAGE.FIELD' }));
+
+    await waitFor(() => expect(history.location.search).toBe(''));
+    expect((screen.getByRole('searchbox') as HTMLInputElement).value).toBe('42');
+    await screen.findByText('abc-42', { exact: false });
+    expect(screen.queryByText('41', { exact: false })).toBeNull();
+
+    await userEvent.click(screen.getByRole('combobox'));
+    await userEvent.click(await screen.findByRole('option', { name: 'data.tenantId' }));
+    expect((screen.getByRole('searchbox') as HTMLInputElement).value).toBe('42');
+    await userEvent.keyboard('{enter}');
+    await waitFor(() => expect(history.location.search).toBe('?field=data.tenantId&q=42'));
+  });
 });
 
 it('puts the submitted search in the URL and lists the matching jobs instead of the page', async () => {
