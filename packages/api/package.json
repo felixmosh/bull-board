@@ -48,20 +48,20 @@
   },
   "dependencies": {
     "redis-info": "^3.1.0",
-    "valibot": "^1.5.0"
+    "valibot": "^1.6.0"
   },
   "devDependencies": {
     "@types/jest": "^30.0.0",
     "@types/pg": "^8.23.1",
     "@types/redis-info": "^3.0.3",
     "@types/supertest": "^7.2.1",
-    "@valibot/to-json-schema": "^1.8.0",
+    "@valibot/to-json-schema": "^1.8.1",
     "bull": "^4.16.5",
     "bullmq": "^5.81.6",
     "bullmq-v5": "npm:bullmq@^5",
     "bullmq-v5-floor": "npm:bullmq@5.56.0",
     "bullmq-v6": "npm:bullmq@^6",
-    "ioredis": "^6.1.1",
+    "ioredis": "^6.2.0",
     "jest": "^30.5.2",
     "pg": "^8.23.1",
     "supertest": "^7.3.2",

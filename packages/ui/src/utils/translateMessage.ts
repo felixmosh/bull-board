@@ -21,5 +21,5 @@ export function translateMessage(message?: ErrorMessage): string | undefined {
   // define fails to compile here, and the error names the offending key.
   const key: ParseKeys = message.key;
 
-  return i18n.t(key, message.options);
+  return i18n.t(key, message.options!);
 }
