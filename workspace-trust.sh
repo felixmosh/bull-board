@@ -1,4 +1,11 @@
+#!/usr/bin/env bash
 set -euo pipefail
+
+if ! npm whoami >/dev/null 2>&1; then
+  echo "✗ Not logged in to npm (or your token is invalid/expired)." >&2
+  echo "  Run 'npm login' and retry." >&2
+  exit 1
+fi
 
 PACKAGES=()
 for pkg_dir in packages/*; do
@@ -33,6 +40,7 @@ EOF
     if npm publish "$tmpdir" --access public 2>&1; then
       echo "  Stub published, now configuring trust..."
     else
+      rm -rf "$tmpdir"
       echo "  Failed to publish stub for $pkg, skipping"
       continue
     fi
@@ -40,18 +48,26 @@ EOF
   fi
 
   tmpfile=$(mktemp)
-  npm trust github "$pkg" --repo "$REPO_NAME" --file "$WORKFLOW_FILE" --allow-publish 2>&1 | tee "$tmpfile" || true
-  exit_code=${PIPESTATUS[0]}
+  if npm trust github "$pkg" --repo "$REPO_NAME" --file "$WORKFLOW_FILE" --allow-publish --yes 2>"$tmpfile"; then
+    exit_code=0
+  else
+    exit_code=$?
+  fi
+  cat "$tmpfile" >&2
   if [ "$exit_code" -eq 0 ]; then
     echo "✓ $pkg configured"
   elif grep -q "E409" "$tmpfile"; then
     echo "✓ $pkg already has trusted publishing configured, skipping"
+  elif grep -q "E401" "$tmpfile"; then
+    echo "  ✗ npm authentication failed for $pkg. Run 'npm login' and retry." >&2
+    rm -f "$tmpfile"
+    exit 1
   elif grep -q "EOTP" "$tmpfile"; then
-    : # npm already printed the auth URL above; user can authenticate and re-run
-  elif grep -q "E404" "$tmpfile"; then
-    : # npm already printed the 404 above
+    echo "  ✗ Two-factor authentication is required for $pkg. Complete 2FA and retry." >&2
+    rm -f "$tmpfile"
+    exit 1
   else
-    echo "  ✗ Failed to configure trust for $pkg"
+    echo "  ✗ Failed to configure trust for $pkg" >&2
     rm -f "$tmpfile"
     exit 1
   fi
