@@ -263,6 +263,13 @@
       "EMPTY_HINT": "Essayez un autre onglet de statut ou vérifiez la valeur saisie.",
       "FAILED": "La recherche a échoué. Réessayez.",
       "LOAD_MORE": "Charger plus",
+      "PAGE": {
+        "FIELD": "Cette page",
+        "PLACEHOLDER": "Filtrer par ID ou nom, Entrée ouvre un ID",
+        "COUNT": "{{shown}} sur {{total}} sur cette page",
+        "EMPTY": "Aucune tâche de cette page ne correspond.",
+        "EMPTY_HINT": "Appuyez sur Entrée pour ouvrir la tâche portant cet ID, où qu'elle soit dans la file."
+      },
       "INDEX": {
         "TITLE": "Index de recherche",
         "OK": "Indexé",

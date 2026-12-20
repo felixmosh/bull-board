@@ -10,9 +10,20 @@ export type FieldDefinition =
 
 export interface ResolvedField {
   name: string;
+  fixed: boolean;
   values(job: Job): string[];
   normalize(value: string): string;
 }
+
+const FIXED_PROPERTIES = new Set([
+  'id',
+  'name',
+  'data',
+  'opts',
+  'timestamp',
+  'parent',
+  'parentKey',
+]);
 
 const identity = (value: string) => value;
 
@@ -39,6 +50,11 @@ function collect(value: unknown, into: string[]): void {
   }
 }
 
+function isFixed(definition: FieldDefinition): boolean {
+  if (typeof definition === 'string') return FIXED_PROPERTIES.has(definition.split('.')[0]);
+  return 'path' in definition && isFixed(definition.path);
+}
+
 function resolveField(name: string, definition: FieldDefinition): ResolvedField {
   let extract: FieldExtractor;
   let normalize = identity;
@@ -54,6 +70,7 @@ function resolveField(name: string, definition: FieldDefinition): ResolvedField 
 
   return {
     name,
+    fixed: isFixed(definition),
     normalize,
     values(job) {
       const raw: string[] = [];

@@ -34,7 +34,7 @@ const search = new RedisSearch({
   },
   fields: {
     'data.tenantId': 'data.tenantId',
-    name: (job) => job.name,
+    name: 'name',
   },
 });
 
@@ -92,7 +92,7 @@ const index = new RedisSearchIndex({
   fields: {
     'data.tenantId': 'data.tenantId',
     'data.email': { path: 'data.email', normalize: (value) => value.toLowerCase() },
-    name: (job) => job.name,
+    name: 'name',
   },
 });
 
@@ -119,7 +119,9 @@ Each key of `fields` is the name shown in the board. Its value is one of:
 
 The result becomes zero or more index values. Strings are used as they are, finite numbers and booleans go through `String()`, arrays contribute each element under the same rules, and anything else (`null`, `undefined`, objects, non-finite numbers) produces no entry. `normalize` runs on each stored string and on the value being searched, so a lower-casing normalizer makes that field match without regard to case. When an extractor or a normalizer throws, that field produces no entry for that job, the rest of the job and of its batch is indexed as usual, and the error goes to the indexer's `onError` with the job's id as `jobIds`.
 
-Fields are read when the job is added. A value that changes later, such as `returnvalue`, `failedReason`, `progress`, `attemptsMade` or a priority changed with `changePriority`, is not picked up until a backfill or a reindex of that job, so index fields whose value is known when the job is added.
+Fields are read when the job is added. When at least one field can change after that, the indexer reads the job again each time it completes, fails or goes back to waiting or delayed after an attempt, so `returnvalue.orderId` and `failedReason` match the latest outcome. This costs one more job read and index write per such event. A path that starts with `id`, `name`, `data`, `opts`, `timestamp`, `parent` or `parentKey` counts as fixed, and an index with only such fields skips the extra read. A function always counts as changing, because the package cannot tell what it reads, so write `'name'` rather than `(job) => job.name` when a path is enough.
+
+A value that changes without one of those events, such as `progress` or a priority changed with `changePriority`, is not picked up until the next such event, a backfill or a reindex of that job. A job that finished during an outage longer than the event stream retains keeps its earlier values until a `backfill()`, because the startup backfill skips jobs that are already indexed.
 
 ## Where to run the indexer
 

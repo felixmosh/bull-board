@@ -263,6 +263,13 @@
       "EMPTY_HINT": "Prueba otra pestaña de estado o revisa si el valor tiene errores.",
       "FAILED": "La búsqueda ha fallado. Inténtalo de nuevo.",
       "LOAD_MORE": "Cargar más",
+      "PAGE": {
+        "FIELD": "Esta página",
+        "PLACEHOLDER": "Filtrar por ID o nombre, Intro abre un ID",
+        "COUNT": "{{shown}} de {{total}} en esta página",
+        "EMPTY": "Ningún trabajo de esta página coincide.",
+        "EMPTY_HINT": "Pulsa Intro para abrir el trabajo con este ID, esté donde esté en la cola."
+      },
       "INDEX": {
         "TITLE": "Índice de búsqueda",
         "OK": "Indexado",

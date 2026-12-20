@@ -27,6 +27,7 @@ import { useQueues } from '../../hooks/useQueues';
 import { useSelectedStatuses } from '../../hooks/useSelectedStatuses';
 import { useUIConfig } from '../../hooks/useUIConfig';
 import { dynamicTranslationKey } from '../../utils/dynamicTranslationKey';
+import { filterJobs } from '../../utils/filterJobs';
 import { links } from '../../utils/links';
 import buttonS from '../../components/Button/Button.module.css';
 import s from './QueuePage.module.css';
@@ -87,10 +88,15 @@ export const QueuePage = () => {
   const jobSearch = useJobSearchParams();
   const queueName = queue?.name ?? '';
   const searchable = !!queue?.searchable;
-  const { fields: searchFields, diagnostics: searchDiagnostics } = useSearchFields(
+  const {
+    fields: searchFields,
+    diagnostics: searchDiagnostics,
+    loading: searchFieldsLoading,
+  } = useSearchFields(queueName, searchable);
+  const [pageFilter, setPageFilter] = useState<{ queueName: string; text: string | null }>({
     queueName,
-    searchable
-  );
+    text: null,
+  });
   const tabStatus = selectedStatus[queueName];
   const searchResults = useJobSearchResults(
     queueName,
@@ -106,6 +112,9 @@ export const QueuePage = () => {
   const isLatest = status === STATUSES.latest;
   const schedulerCount = queue.jobSchedulerCount ?? 0;
   const isSearching = searchable && !!jobSearch;
+  const filterText = pageFilter.queueName === queue.name ? pageFilter.text : null;
+  const isFiltering = !isSearching && !!filterText?.trim();
+  const pageJobs = isFiltering ? filterJobs(queue.jobs, filterText ?? '') : queue.jobs;
   const totalJobs = Object.entries(queue.counts).reduce(
     (sum, [key, n]) => (key === 'latest' ? sum : sum + n),
     0
@@ -156,6 +165,7 @@ export const QueuePage = () => {
                 queue={queue}
                 actions={actions}
                 status={selectedStatus[queue.name]}
+                disabled={isFiltering}
                 allowRetries={
                   (selectedStatus[queue.name] == 'failed' || queue.allowCompletedRetries) &&
                   queue.allowRetries
@@ -193,9 +203,24 @@ export const QueuePage = () => {
             />
           )}
         </StatusMenu>
-        {searchable && searchFields.length > 0 && (
+        {!searchFieldsLoading && (
           <div className={s.searchRow}>
-            <JobSearch queueName={queue.name} fields={searchFields} active={jobSearch} />
+            <JobSearch
+              key={queue.name}
+              queueName={queue.name}
+              fields={searchFields}
+              active={searchable ? jobSearch : null}
+              pageFilter={filterText}
+              onPageFilterChange={(text) => setPageFilter({ queueName: queue.name, text })}
+            />
+            {isFiltering && (
+              <div className={s.searchMeta} aria-live="polite">
+                {t('QUEUE.SEARCH.PAGE.COUNT', {
+                  shown: pageJobs.length,
+                  total: queue.jobs.length,
+                })}
+              </div>
+            )}
             {isSearching && (
               <div className={s.searchMeta} aria-live="polite">
                 <span className={s.searchCount}>
@@ -215,7 +240,7 @@ export const QueuePage = () => {
                 )}
               </div>
             )}
-            {searchDiagnostics.status && (
+            {searchFields.length > 0 && searchDiagnostics.status && (
               <SearchIndexStatus
                 queueName={queue.name}
                 fields={searchFields}
@@ -277,10 +302,16 @@ export const QueuePage = () => {
         </div>
       ) : isTransitioning ? (
         <Loader />
-      ) : queue.jobs.length > 0 ? (
-        queue.jobs.map((job) =>
+      ) : pageJobs.length > 0 ? (
+        pageJobs.map((job) =>
           renderJobCard(job, isLatest && job.isFailed ? STATUSES.failed : status)
         )
+      ) : isFiltering ? (
+        <div className={s.searchEmpty}>
+          <SearchIcon />
+          <p className={s.searchEmptyTitle}>{t('QUEUE.SEARCH.PAGE.EMPTY')}</p>
+          <p className={s.searchEmptyHint}>{t('QUEUE.SEARCH.PAGE.EMPTY_HINT')}</p>
+        </div>
       ) : (
         <p className={s.emptyState}>{t('QUEUE.EMPTY_STATE', { status })}</p>
       )}

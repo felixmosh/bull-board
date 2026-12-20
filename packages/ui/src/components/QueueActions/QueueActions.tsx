@@ -13,6 +13,7 @@ interface QueueActionProps {
   actions: QueueActionsType;
   status: Status;
   allowRetries: boolean;
+  disabled?: boolean;
 }
 
 const ACTIONABLE_STATUSES = [STATUSES.failed, STATUSES.delayed, STATUSES.completed] as const;
@@ -31,7 +32,13 @@ function isPromoteAllStatus(status: any): status is JobRetryStatus {
   return [STATUSES.delayed].includes(status);
 }
 
-export const QueueActions = ({ status, actions, queue, allowRetries }: QueueActionProps) => {
+export const QueueActions = ({
+  status,
+  actions,
+  queue,
+  allowRetries,
+  disabled,
+}: QueueActionProps) => {
   const { t } = useTranslation();
   if (!isStatusActionable(status)) {
     return null;
@@ -41,7 +48,11 @@ export const QueueActions = ({ status, actions, queue, allowRetries }: QueueActi
     <ul className={s.queueActions}>
       {isRetryAllStatus(status) && allowRetries && (
         <li>
-          <Button onClick={actions.retryAll(queue.name, status)} className={s.button}>
+          <Button
+            onClick={actions.retryAll(queue.name, status)}
+            disabled={disabled}
+            className={s.button}
+          >
             <RetryIcon />
             {t('QUEUE.ACTIONS.RETRY_ALL')}
           </Button>
@@ -49,7 +60,7 @@ export const QueueActions = ({ status, actions, queue, allowRetries }: QueueActi
       )}
       {isPromoteAllStatus(status) && (
         <li>
-          <Button onClick={actions.promoteAll(queue.name)} className={s.button}>
+          <Button onClick={actions.promoteAll(queue.name)} disabled={disabled} className={s.button}>
             <PromoteIcon />
             {t('QUEUE.ACTIONS.PROMOTE_ALL')}
           </Button>
@@ -64,6 +75,7 @@ export const QueueActions = ({ status, actions, queue, allowRetries }: QueueActi
               queue.counts[status],
               queue.displayName || queue.name
             )}
+            disabled={disabled}
             className={s.button}
           >
             <TrashIcon />

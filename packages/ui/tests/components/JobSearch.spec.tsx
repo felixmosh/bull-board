@@ -3,11 +3,18 @@ import userEvent from '@testing-library/user-event';
 import { JobSearch } from '../../src/components/JobSearch/JobSearch';
 import { createWrapper, render } from '../testUtils';
 
+const props = {
+  queueName: 'orders',
+  active: null,
+  pageFilter: null,
+  onPageFilterChange: () => {},
+};
+
 it.each([[['name']], [['name', 'data.tenantId']]])(
   'submits on Enter with fields %j',
   async (fields) => {
     const { Wrapper, history } = createWrapper({ api: {} });
-    render(<JobSearch queueName="orders" fields={fields} active={null} />, { wrapper: Wrapper });
+    render(<JobSearch {...props} fields={fields} />, { wrapper: Wrapper });
 
     await userEvent.type(screen.getByRole('searchbox'), 'acme{Enter}');
 
@@ -20,9 +27,7 @@ it.each([[['name']], [['name', 'data.tenantId']]])(
 it('moves focus to the value input after a field is picked', async () => {
   const user = userEvent.setup();
   const { Wrapper, history } = createWrapper({ api: {} });
-  render(<JobSearch queueName="orders" fields={['name', 'data.tenantId']} active={null} />, {
-    wrapper: Wrapper,
-  });
+  render(<JobSearch {...props} fields={['name', 'data.tenantId']} />, { wrapper: Wrapper });
 
   await user.click(screen.getByRole('combobox'));
   await user.click(await screen.findByRole('option', { name: 'data.tenantId' }));

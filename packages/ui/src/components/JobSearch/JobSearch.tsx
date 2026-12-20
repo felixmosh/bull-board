@@ -2,17 +2,23 @@ import cn from 'clsx';
 import { FormEvent, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useHistory } from 'react-router-dom';
+import { useOpenJob } from '../../hooks/useJobSearch';
 import { useSelectedStatuses } from '../../hooks/useSelectedStatuses';
+import { jobIdFrom } from '../../utils/filterJobs';
 import { JobSearchParams, links } from '../../utils/links';
 import { SelectField } from '../Form/SelectField/SelectField';
 import { CloseIcon } from '../Icons/Close';
 import { SearchIcon } from '../Icons/Search';
 import s from './JobSearch.module.css';
 
+const THIS_PAGE = ':page';
+
 interface JobSearchProps {
   queueName: string;
   fields: string[];
   active: JobSearchParams | null;
+  pageFilter: string | null;
+  onPageFilterChange: (pageFilter: string | null) => void;
 }
 
 function isTypingTarget(target: EventTarget | null) {
@@ -22,18 +28,26 @@ function isTypingTarget(target: EventTarget | null) {
   );
 }
 
-export const JobSearch = ({ queueName, fields, active }: JobSearchProps) => {
+export const JobSearch = ({
+  queueName,
+  fields,
+  active,
+  pageFilter,
+  onPageFilterChange,
+}: JobSearchProps) => {
   const { t } = useTranslation();
   const history = useHistory();
   const selectedStatuses = useSelectedStatuses();
+  const openJob = useOpenJob(queueName);
   const inputRef = useRef<HTMLInputElement>(null);
   const [field, setField] = useState(active?.field ?? fields[0] ?? '');
-  const [value, setValue] = useState(active?.value ?? '');
+  const [searchValue, setSearchValue] = useState(active?.value ?? '');
   const [focused, setFocused] = useState(false);
 
   useEffect(() => {
     setField(active?.field ?? fields[0] ?? '');
-    setValue(active?.value ?? '');
+    setSearchValue(active?.value ?? '');
+    if (active) onPageFilterChange(null);
   }, [active?.field, active?.value, fields[0]]);
 
   useEffect(() => {
@@ -47,9 +61,9 @@ export const JobSearch = ({ queueName, fields, active }: JobSearchProps) => {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
 
-  if (fields.length === 0) {
-    return null;
-  }
+  const onThisPage = !active && (fields.length === 0 || pageFilter !== null);
+  const value = onThisPage ? (pageFilter ?? '') : searchValue;
+  const setValue = onThisPage ? onPageFilterChange : setSearchValue;
 
   const go = (search: JobSearchParams | null) =>
     history.push(links.queuePage(queueName, selectedStatuses, search));
@@ -57,7 +71,22 @@ export const JobSearch = ({ queueName, fields, active }: JobSearchProps) => {
   const submit = (event: FormEvent) => {
     event.preventDefault();
     const trimmed = value.trim();
+    if (onThisPage) {
+      if (trimmed) openJob(jobIdFrom(trimmed));
+      return;
+    }
     go(trimmed ? { field, value: trimmed } : null);
+  };
+
+  const changeField = (next: string) => {
+    if (next === THIS_PAGE) {
+      onPageFilterChange(value);
+      if (active) go(null);
+      return;
+    }
+    setField(next);
+    setSearchValue(value);
+    onPageFilterChange(null);
   };
 
   const clear = () => {
@@ -75,18 +104,21 @@ export const JobSearch = ({ queueName, fields, active }: JobSearchProps) => {
       onSubmit={submit}
       aria-label={t('QUEUE.SEARCH.LABEL')}
     >
-      {fields.length > 1 ? (
+      {fields.length > 0 ? (
         <SelectField
           className={s.fieldSelect}
           aria-label={t('QUEUE.SEARCH.FIELD')}
-          options={fields.map((name) => ({ text: name, value: name }))}
-          value={field}
-          onChange={setField}
+          options={[
+            ...fields.map((name) => ({ text: name, value: name })),
+            { text: t('QUEUE.SEARCH.PAGE.FIELD'), value: THIS_PAGE },
+          ]}
+          value={onThisPage ? THIS_PAGE : field}
+          onChange={changeField}
           finalFocus={inputRef}
         />
       ) : (
         <span className={s.fieldLabel} title={t('QUEUE.SEARCH.FIELD')}>
-          {field}
+          {active ? active.field : t('QUEUE.SEARCH.PAGE.FIELD')}
         </span>
       )}
       {/* Base UI's Select adds a hidden text input, and a form with two text inputs needs a submit button for Enter to submit. */}
@@ -101,8 +133,14 @@ export const JobSearch = ({ queueName, fields, active }: JobSearchProps) => {
           type="search"
           enterKeyHint="search"
           value={value}
-          placeholder={t('QUEUE.SEARCH.PLACEHOLDER', { field })}
-          aria-label={t('QUEUE.SEARCH.VALUE', { field })}
+          placeholder={
+            onThisPage
+              ? t('QUEUE.SEARCH.PAGE.PLACEHOLDER')
+              : t('QUEUE.SEARCH.PLACEHOLDER', { field })
+          }
+          aria-label={
+            onThisPage ? t('QUEUE.SEARCH.PAGE.PLACEHOLDER') : t('QUEUE.SEARCH.VALUE', { field })
+          }
           onFocus={() => setFocused(true)}
           onBlur={() => setFocused(false)}
           onChange={({ currentTarget }) => setValue(currentTarget.value)}
