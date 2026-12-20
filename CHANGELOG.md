@@ -1,3 +1,23 @@
+### [v9.15.0](https://github.com/felixmosh/bull-board/compare/v9.14.0...v9.15.0)
+
+> 2026-12-20
+
+### Features
+- bump deps (Felix Mosheev) [`076cf93`](https://github.com/felixmosh/bull-board/commit/076cf93c301a450a82c0088e7d3b201217c199c7)
+- filter and open jobs by id on every queue, and index return values (#1562) (Aleksander Stós) [`8d14268`](https://github.com/felixmosh/bull-board/pull/1562)
+- add @bull-board/search-redis, a Redis index for job search (#1547) (Aleksander Stós) [`9c00f15`](https://github.com/felixmosh/bull-board/pull/1547)
+- add job search through a per-queue search provider (#1541) (Aleksander Stós) [`bf6dfb1`](https://github.com/felixmosh/bull-board/pull/1541)
+
+### Bug Fixes
+- revert @xyflow/react to v12 (Felix Mosheev) [`0f04047`](https://github.com/felixmosh/bull-board/commit/0f0404724e95c44c69dac4615e220bfa616e7ff6)
+- improve workspace trust npm auth handling (Felix Mosheev) [`3916711`](https://github.com/felixmosh/bull-board/commit/39167116583427330bc705c75d2b137753eb52b6)
+
+### Dependency Updates
+- bump the minor-and-patch group and fix the resulting build breaks (#1554) (Aleksander Stós) [`9f2fdc7`](https://github.com/felixmosh/bull-board/pull/1554)
+- bump cross-spawn in /examples/with-express (#1552) (@dependabot[bot]) [`aad9c31`](https://github.com/felixmosh/bull-board/pull/1552)
+- bump the security group across 1 directory with 3 updates (#1551) (@dependabot[bot]) [`c286b8d`](https://github.com/felixmosh/bull-board/pull/1551)
+- bump tar from 7.5.16 to 7.5.24 in /examples/with-elysia (#1549) (@dependabot[bot]) [`699718b`](https://github.com/felixmosh/bull-board/pull/1549)
+
 ### [v9.14.0](https://github.com/felixmosh/bull-board/compare/v9.13.2...v9.14.0)
 
 > 2026-11-21
