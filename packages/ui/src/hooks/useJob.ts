@@ -19,6 +19,7 @@ function toTabStatus(state: ApiJobState | undefined): Status {
 export type JobState = {
   job: AppJob | null;
   status: Status;
+  state?: ApiJobState;
   loading: boolean;
   /** Showing the previously viewed job while the next fetch resolves. */
   isTransitioning: boolean;
@@ -135,6 +136,7 @@ export function useJob(): JobState & { actions: JobActions } {
   return {
     job: data?.job ?? null,
     status: toTabStatus(data?.status),
+    state: data?.status,
     loading: isPending,
     isTransitioning: isPlaceholderData,
     actions: {

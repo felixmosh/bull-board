@@ -41,7 +41,7 @@ export const JobPage = () => {
   const history = useHistory();
 
   const queue = useActiveQueue();
-  const { job, status, actions, loading, isTransitioning } = useJob();
+  const { job, status, state, actions, loading, isTransitioning } = useJob();
   const selectedStatuses = useSelectedStatuses();
   const jobSearch = useJobSearchParams();
   const modal = useModal<'updateJobData' | 'addJob' | 'rescheduleJob' | 'reprioritiseJob'>();
@@ -80,6 +80,7 @@ export const JobPage = () => {
           key={job.id}
           job={job}
           status={status}
+          state={state}
           actions={{
             cleanJob,
             promoteJob: actions.promoteJob(queue.name)(job),

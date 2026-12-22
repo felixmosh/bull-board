@@ -120,12 +120,13 @@ export const QueuePage = () => {
     0
   );
 
-  const renderJobCard = (job: AppJob, jobStatus: Status, showStatus = false) => (
+  const renderJobCard = (job: AppJob, jobStatus: Status, showStatus = false, state?: JobState) => (
     <JobCard
       key={job.id}
       job={job}
       jobUrl={links.jobPage(queue.name, `${job.id}`, selectedStatus, jobSearch)}
       status={jobStatus}
+      state={state}
       showStatus={showStatus}
       actions={{
         cleanJob: jobActions.cleanJob(queue.name)(job),
@@ -262,7 +263,7 @@ export const QueuePage = () => {
             <Loader />
           ) : searchResults.results.length > 0 ? (
             searchResults.results.map(({ job, status: state }) =>
-              renderJobCard(job, toTabStatus(state), isLatest)
+              renderJobCard(job, toTabStatus(state), isLatest, state)
             )
           ) : searchResults.searching ? (
             <Loader />

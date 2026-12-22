@@ -1,6 +1,6 @@
 import { Collapsible } from '@base-ui/react/collapsible';
 import { STATUSES } from '@bull-board/api/constants/statuses';
-import type { AppJob, Status } from '@bull-board/api/typings/app';
+import type { AppJob, JobState, Status } from '@bull-board/api/typings/app';
 import cn from 'clsx';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -23,6 +23,7 @@ interface JobCardProps {
   job: AppJob;
   jobUrl?: { pathname: string; search: string };
   status: Status;
+  state?: JobState;
   readOnlyMode: boolean;
   allowRetries: boolean;
   showStatus?: boolean;
@@ -44,6 +45,7 @@ const greenStatuses = [STATUSES.active, STATUSES.completed] as const;
 export const JobCard = ({
   job,
   status,
+  state,
   actions,
   readOnlyMode,
   allowRetries,
@@ -158,7 +160,12 @@ export const JobCard = ({
             }
           />
           {!readOnlyMode && (
-            <JobActions status={status} actions={actions} allowRetries={allowRetries} />
+            <JobActions
+              status={status}
+              state={state}
+              actions={actions}
+              allowRetries={allowRetries}
+            />
           )}
           {showCollapseExpandBtn && (
             <Button className={s.collapseBtn} onClick={() => setLocalCollapse(!isExpandedCard)}>
