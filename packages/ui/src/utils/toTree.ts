@@ -29,16 +29,15 @@ export function toTree(queues: AppQueue[], sort = false): AppQueueTreeNode {
     let currentLevel = root.children;
 
     parts.forEach((part, index) => {
-      let node = currentLevel.find((n) => n.name === part);
+      if (index === parts.length - 1) {
+        currentLevel.push({ name: part, queue, children: [] });
+        return;
+      }
+
+      let node = currentLevel.find((n) => n.name === part && !n.queue);
 
       if (!node) {
-        const isLeafNode = index === parts.length - 1;
-        node = {
-          name: part,
-          children: [],
-          // Only set queue data if we're at the leaf node
-          ...(isLeafNode ? { queue } : {}),
-        };
+        node = { name: part, children: [] };
         currentLevel.push(node);
       }
 

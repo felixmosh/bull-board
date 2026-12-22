@@ -82,6 +82,20 @@ it('collapses and reopens a queue group when its header is clicked', async () =>
   await waitFor(() => expect(screen.queryByText('invoices')).toBeTruthy());
 });
 
+it('links to a queue whose name is also the prefix of a group', async () => {
+  const getQueues = jest.fn(() =>
+    Promise.resolve<GetQueuesResponse>({
+      queues: [makeQueue('emails'), makeQueue('emails.retry')],
+    })
+  );
+  const { Wrapper } = createWrapper({ api: { getQueues }, uiConfig: {} });
+  render(<Menu />, { wrapper: Wrapper });
+
+  await screen.findByText('retry');
+  expect(screen.getByTitle('emails').getAttribute('href')).toContain('/queue/emails');
+  expect(screen.getByTitle('retry').getAttribute('href')).toContain('/queue/emails.retry');
+});
+
 it('drives expand-all and collapse-all from the current group state', async () => {
   const getQueues = jest.fn(() =>
     Promise.resolve<GetQueuesResponse>({ queues: [makeQueue('billing.invoices')] })

@@ -42,7 +42,7 @@ export const MenuTree = ({
         const isOpen = openStates[index];
 
         return (
-          <li key={node.name}>
+          <li key={node.queue?.name ?? `${node.name}/`}>
             {isLeafNode ? (
               <NavLink
                 to={links.queuePage(node.queue!.name, selectedStatuses)}

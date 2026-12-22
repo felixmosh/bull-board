@@ -1,3 +1,4 @@
+import { collectQueueNames } from '../../src/utils/queueTreeCounts';
 import { collectGroupPaths, toTree } from '../../src/utils/toTree';
 import { makeQueue } from '../testUtils';
 
@@ -32,6 +33,16 @@ describe('toTree', () => {
 
     expect(root.children).toHaveLength(1);
     expect(root.children[0].children.map((node) => node.name)).toEqual(['invoices', 'refunds']);
+  });
+
+  it.each([
+    ['before', ['emails', 'emails.retry']],
+    ['after', ['emails.retry', 'emails']],
+  ])('keeps a queue registered %s another one nested under its name', (_order, names) => {
+    const root = toTree(names.map((name) => makeQueue(name)));
+
+    expect(collectQueueNames(root).sort()).toEqual(['emails', 'emails.retry']);
+    expect(root.children.find((node) => node.queue)?.queue?.name).toBe('emails');
   });
 
   it('splits inside a redis cluster hash tag rather than treating the braces as a name', () => {
