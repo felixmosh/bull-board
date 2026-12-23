@@ -1,6 +1,6 @@
 {
   "name": "@bull-board/search-redis",
-  "version": "9.15.0",
+  "version": "9.15.1",
   "description": "Opt-in Redis-backed job search index and provider for bull-board.",
   "keywords": [
     "bull",
@@ -47,7 +47,7 @@
     "typescript": "^5.9.3"
   },
   "peerDependencies": {
-    "@bull-board/api": "^9.15.0",
+    "@bull-board/api": "^9.15.1",
     "bullmq": "^5.56.0 || ^6.0.0",
     "ioredis": "^5.0.0 || ^6.0.0"
   },

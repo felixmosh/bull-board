@@ -1,6 +1,6 @@
 {
   "name": "@bull-board/hono",
-  "version": "9.15.0",
+  "version": "9.15.1",
   "description": "A Hono server adapter for Bull-Board dashboard.",
   "keywords": [
     "bull",
@@ -29,12 +29,12 @@
     "test": "jest"
   },
   "dependencies": {
-    "@bull-board/api": "9.15.0",
-    "@bull-board/ui": "9.15.0",
+    "@bull-board/api": "9.15.1",
+    "@bull-board/ui": "9.15.1",
     "ejs": "^7.0.2"
   },
   "devDependencies": {
-    "@bull-board/test-utils": "9.15.0",
+    "@bull-board/test-utils": "9.15.1",
     "@cloudflare/workers-types": "^5.20261217.1",
     "@hono/node-server": "^2.1.13",
     "bullmq": "^5.81.6",

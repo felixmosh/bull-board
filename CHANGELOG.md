@@ -1,3 +1,20 @@
+### [v9.15.1](https://github.com/felixmosh/bull-board/compare/v9.15.0...v9.15.1)
+
+> 2026-12-23
+
+### Bug Fixes
+- test warning, changing state outside of act (Felix Mosheev) [`4d97918`](https://github.com/felixmosh/bull-board/commit/4d97918ef76f4b101e9c14c137b89653a2744c34)
+- offer Clean on stuck and unknown jobs (#1568) (Aleksander Stós) [`57f52d1`](https://github.com/felixmosh/bull-board/pull/1568)
+- show a queue whose name is also a group prefix (#1569) (Injamul Islam) [`97dc6b4`](https://github.com/felixmosh/bull-board/pull/1569)
+
+### Dependency Updates
+- bump http-cache-semantics in /examples/with-elysia (@dependabot[bot]) [`f032a51`](https://github.com/felixmosh/bull-board/commit/f032a51f27ca3f217f2fb749505a5fa4a6c48f4f)
+- bump es-toolkit (#1570) (@dependabot[bot]) [`db75316`](https://github.com/felixmosh/bull-board/pull/1570)
+- bump semver (#1559) (@dependabot[bot]) [`259ff18`](https://github.com/felixmosh/bull-board/pull/1559)
+
+### Chores
+- bump deps. (Felix Mosheev) [`df066a7`](https://github.com/felixmosh/bull-board/commit/df066a7fb638e9d01cdbf13c2fcdd4bcfd4bb6ed)
+
 ### [v9.15.0](https://github.com/felixmosh/bull-board/compare/v9.14.0...v9.15.0)
 
 > 2026-12-20

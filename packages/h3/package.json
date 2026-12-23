@@ -1,6 +1,6 @@
 {
   "name": "@bull-board/h3",
-  "version": "9.15.0",
+  "version": "9.15.1",
   "description": "A H3 server adapter for Bull-Board dashboard.",
   "keywords": [
     "adapter",
@@ -34,12 +34,12 @@
     "test:install": "jest -c jest.config.install.js"
   },
   "dependencies": {
-    "@bull-board/api": "9.15.0",
-    "@bull-board/ui": "9.15.0",
+    "@bull-board/api": "9.15.1",
+    "@bull-board/ui": "9.15.1",
     "ejs": "^7.0.2"
   },
   "devDependencies": {
-    "@bull-board/test-utils": "9.15.0",
+    "@bull-board/test-utils": "9.15.1",
     "@types/ejs": "^3.1.5",
     "@types/jest": "^30.0.0",
     "@types/supertest": "^7.2.1",
