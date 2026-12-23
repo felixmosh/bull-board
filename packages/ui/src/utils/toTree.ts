@@ -29,16 +29,15 @@ export function toTree(queues: AppQueue[], sort = false): AppQueueTreeNode {
     let currentLevel = root.children;
 
     parts.forEach((part, index) => {
-      let node = currentLevel.find((n) => n.name === part);
+      if (index === parts.length - 1) {
+        currentLevel.push({ name: part, queue, children: [] });
+        return;
+      }
+
+      let node = currentLevel.find((n) => n.name === part && !n.queue);
 
       if (!node) {
-        const isLeafNode = index === parts.length - 1;
-        node = {
-          name: part,
-          children: [],
-          // Only set queue data if we're at the leaf node
-          ...(isLeafNode ? { queue } : {}),
-        };
+        node = { name: part, children: [] };
         currentLevel.push(node);
       }
 
@@ -50,7 +49,21 @@ export function toTree(queues: AppQueue[], sort = false): AppQueueTreeNode {
     sortTree(root);
   }
 
+  nestQueuesInOwnGroup(root);
+
   return root;
+}
+
+function nestQueuesInOwnGroup(node: AppQueueTreeNode): void {
+  node.children
+    .filter((child) => !child.queue)
+    .forEach((group) => {
+      const ownQueues = node.children.filter((child) => child.queue && child.name === group.name);
+
+      nestQueuesInOwnGroup(group);
+      node.children = node.children.filter((child) => !ownQueues.includes(child));
+      group.children.unshift(...ownQueues.map((child) => ({ ...child, name: '^root' })));
+    });
 }
 
 export function collectGroupPaths(node: AppQueueTreeNode, parentPath = ''): string[] {
