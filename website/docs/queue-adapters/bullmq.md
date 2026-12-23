@@ -8,7 +8,7 @@ For the [BullMQ](https://docs.bullmq.io/) queue library.
 
 Two v6 changes are visible in the dashboard:
 
-- **No Paused tab.** v6 removed the paused job state. A paused queue's jobs are stored as `waiting`, so that is where the dashboard shows them. The queue still displays its paused banner and the pause and resume buttons still work.
+- **No Paused tab.** v6 removed the paused job state. A paused queue's jobs are stored as `waiting`, so that is where the dashboard shows them, along with the jobs of a queue paused by an app still on v5. The queue still displays its paused banner and the pause and resume buttons still work.
 - **PostgreSQL queues are supported.** v6 can run on Postgres instead of Redis. See [PostgreSQL backend](/recipes/postgres-backend).
 
 ### Support policy

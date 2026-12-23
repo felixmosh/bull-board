@@ -118,6 +118,12 @@ export class BullMQAdapter extends BaseAdapter {
     return typeof (this.queue as unknown as VersionedQueue).getBackend !== 'function';
   }
 
+  // Only Redis has the legacy `paused` list; a PostgreSQL backend has no client.
+  private get readsLegacyPausedList(): boolean {
+    const queue = this.queue as unknown as VersionedQueue;
+    return typeof queue.getBackend === 'function' && !!queue.getBackend()?.client;
+  }
+
   public getName(): string {
     return `${this.prefix}${this.getQueueName()}`;
   }
@@ -142,13 +148,58 @@ export class BullMQAdapter extends BaseAdapter {
     return this.queue.getJob(id);
   }
 
-  public async getJobs(jobStatuses: JobStatus[], start?: number, end?: number): Promise<Job[]> {
+  public async getJobs(jobStatuses: JobStatus[], start = 0, end = -1): Promise<Job[]> {
+    if (!this.readsLegacyPausedList || !jobStatuses.includes(STATUSES.waiting)) {
+      return this.fetchJobs(jobStatuses, start, end);
+    }
+
+    if (jobStatuses.length === 1) {
+      return this.getWaitingJobs(start, end);
+    }
+
+    return this.fetchJobs([...jobStatuses, STATUSES.paused], start, end);
+  }
+
+  private async getWaitingJobs(start: number, end: number): Promise<Job[]> {
+    const counts = await this.queue.getJobCounts(STATUSES.waiting, STATUSES.paused);
+    const waitCount = counts[STATUSES.waiting] ?? 0;
+    const legacyCount = counts[STATUSES.paused] ?? 0;
+    const lastIndex = end === -1 ? waitCount + legacyCount - 1 : end;
+
+    const jobs: Job[] = [];
+
+    if (start < waitCount) {
+      const waitEnd = Math.min(lastIndex, waitCount - 1);
+      jobs.push(...(await this.fetchJobs([STATUSES.waiting], start, waitEnd)));
+    }
+
+    if (lastIndex >= waitCount) {
+      const legacyStart = Math.max(0, start - waitCount);
+      const legacyEnd = lastIndex - waitCount;
+      jobs.push(...(await this.fetchJobs([STATUSES.paused], legacyStart, legacyEnd)));
+    }
+
+    return jobs;
+  }
+
+  private async fetchJobs(jobStatuses: JobStatus[], start: number, end: number): Promise<Job[]> {
     const jobs = (await this.queue.getJobs(jobStatuses, start, end)) as (Job | undefined)[];
     return jobs.filter((job): job is Job => !!job);
   }
 
-  public getJobCounts(): Promise<JobCounts> {
-    return this.queue.getJobCounts() as unknown as Promise<JobCounts>;
+  public async getJobCounts(): Promise<JobCounts> {
+    if (!this.readsLegacyPausedList) {
+      return this.queue.getJobCounts() as unknown as Promise<JobCounts>;
+    }
+
+    // One call, so a resume in between can't hide a job or count it twice.
+    const types = [...this.getJobStatuses(), STATUSES.paused];
+    const { paused: legacyPaused = 0, ...counts } = await this.queue.getJobCounts(...types);
+
+    return {
+      ...counts,
+      [STATUSES.waiting]: (counts[STATUSES.waiting] ?? 0) + legacyPaused,
+    } as JobCounts;
   }
 
   public getJobLogs(id: string): Promise<string[]> {
