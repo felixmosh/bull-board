@@ -197,6 +197,31 @@ it('puts the submitted search in the URL and lists the matching jobs instead of 
   });
 });
 
+it.each(['stuck', 'unknown'] as const)(
+  'offers only Clean for a %s job, which no tab lists',
+  async (status) => {
+    const cleanJob = jest.fn(() => Promise.resolve({}));
+    renderPage({
+      url: '/queue/orders?field=data.tenantId&q=acme',
+      searchResponses: [{ results: [{ job: makeJob('orphan'), status }] }, { results: [] }],
+      api: { cleanJob },
+    });
+
+    await screen.findByText('orphan', { exact: false });
+    expect(screen.queryByRole('button', { name: 'JOB.ACTIONS.DUPLICATE' })).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'JOB.ACTIONS.CLEAN' }));
+
+    await waitFor(() => expect(cleanJob).toHaveBeenCalledWith('orders', 'orphan'));
+  }
+);
+
+it('keeps the latest tab free of job actions', async () => {
+  renderPage({ queue: { searchable: false } });
+
+  await screen.findByText('page-job', { exact: false });
+  expect(screen.queryByRole('button', { name: 'JOB.ACTIONS.CLEAN' })).toBeNull();
+});
+
 it('narrows the search to the selected status and keeps it when switching tabs', async () => {
   const { container, searchJobs } = renderPage({
     url: '/queue/orders?status=failed&field=data.tenantId&q=acme',

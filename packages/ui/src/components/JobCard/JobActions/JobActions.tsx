@@ -1,5 +1,5 @@
 import { STATUSES } from '@bull-board/api/constants/statuses';
-import type { Status } from '@bull-board/api/typings/app';
+import type { JobState, Status } from '@bull-board/api/typings/app';
 import { useTranslation } from 'react-i18next';
 import { dynamicTranslationKey } from '../../../utils/dynamicTranslationKey';
 import { Button } from '../../Button/Button';
@@ -16,6 +16,7 @@ import s from './JobActions.module.css';
 
 interface JobActionsProps {
   status: Status;
+  state?: JobState;
   allowRetries: boolean;
   actions: {
     promoteJob: () => Promise<void>;
@@ -89,8 +90,9 @@ const statusToButtonsMap: Record<string, ButtonType[]> = {
   [STATUSES.paused]: [buttonTypes.duplicate, buttonTypes.updateData, buttonTypes.clean],
 } as const;
 
-export const JobActions = ({ actions, status, allowRetries }: JobActionsProps) => {
-  let buttons = statusToButtonsMap[status];
+export const JobActions = ({ actions, status, state, allowRetries }: JobActionsProps) => {
+  let buttons =
+    state === 'stuck' || state === 'unknown' ? [buttonTypes.clean] : statusToButtonsMap[status];
   const { t } = useTranslation();
   if (!buttons) {
     return null;
