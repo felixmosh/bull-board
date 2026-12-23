@@ -92,7 +92,7 @@ it('links to a queue whose name is also the prefix of a group', async () => {
   render(<Menu />, { wrapper: Wrapper });
 
   await screen.findByText('retry');
-  expect(screen.getByTitle('emails').getAttribute('href')).toContain('/queue/emails');
+  expect(screen.getByTitle('^root').getAttribute('href')).toMatch(/\/queue\/emails$/);
   expect(screen.getByTitle('retry').getAttribute('href')).toContain('/queue/emails.retry');
 });
 

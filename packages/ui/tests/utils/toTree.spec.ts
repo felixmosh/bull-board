@@ -38,11 +38,31 @@ describe('toTree', () => {
   it.each([
     ['before', ['emails', 'emails.retry']],
     ['after', ['emails.retry', 'emails']],
-  ])('keeps a queue registered %s another one nested under its name', (_order, names) => {
+  ])('nests a queue registered %s its group as the first "^root" entry', (_order, names) => {
     const root = toTree(names.map((name) => makeQueue(name)));
 
-    expect(collectQueueNames(root).sort()).toEqual(['emails', 'emails.retry']);
-    expect(root.children.find((node) => node.queue)?.queue?.name).toBe('emails');
+    expect(root.children.map((node) => node.name)).toEqual(['emails']);
+    expect(root.children[0].children.map((node) => [node.name, node.queue?.name])).toEqual([
+      ['^root', 'emails'],
+      ['retry', 'emails.retry'],
+    ]);
+  });
+
+  it('nests a queue in its own group below the top level, also when sorting', () => {
+    const names = ['app.emails', 'app.emails.retry.slow', 'app.emails.retry', 'app.billing'];
+    const [app] = toTree(
+      names.map((name) => makeQueue(name)),
+      true
+    ).children;
+
+    expect(app.children.map((node) => node.name)).toEqual(['emails', 'billing']);
+    const [emails] = app.children;
+    expect(emails.children.map((node) => node.name)).toEqual(['^root', 'retry']);
+    expect(collectQueueNames(emails)).toEqual([
+      'app.emails',
+      'app.emails.retry',
+      'app.emails.retry.slow',
+    ]);
   });
 
   it('splits inside a redis cluster hash tag rather than treating the braces as a name', () => {

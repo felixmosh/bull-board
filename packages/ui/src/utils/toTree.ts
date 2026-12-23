@@ -49,7 +49,21 @@ export function toTree(queues: AppQueue[], sort = false): AppQueueTreeNode {
     sortTree(root);
   }
 
+  nestQueuesInOwnGroup(root);
+
   return root;
+}
+
+function nestQueuesInOwnGroup(node: AppQueueTreeNode): void {
+  node.children
+    .filter((child) => !child.queue)
+    .forEach((group) => {
+      const ownQueues = node.children.filter((child) => child.queue && child.name === group.name);
+
+      nestQueuesInOwnGroup(group);
+      node.children = node.children.filter((child) => !ownQueues.includes(child));
+      group.children.unshift(...ownQueues.map((child) => ({ ...child, name: '^root' })));
+    });
 }
 
 export function collectGroupPaths(node: AppQueueTreeNode, parentPath = ''): string[] {
