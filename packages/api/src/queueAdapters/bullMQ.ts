@@ -299,9 +299,12 @@ export class BullMQAdapter extends BaseAdapter {
       opts: current.template?.opts,
     };
 
+    // An edit cannot set a start date, and an upsert that omits it would drop the stored one.
+    const schedule = current.startDate ? { ...repeat, startDate: current.startDate } : repeat;
+
     let next;
     try {
-      next = await this.queue.upsertJobScheduler(id, repeat, template);
+      next = await this.queue.upsertJobScheduler(id, schedule, template);
     } catch (error) {
       // BullMQ works out the next fire time before it writes anything, so a cron it cannot parse
       // throws with the stored scheduler untouched. Anything thrown for an interval schedule
