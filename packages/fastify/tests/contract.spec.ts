@@ -52,3 +52,28 @@ runServerAdapterContract('Fastify', async ({ basePath, queue }) => {
     },
   };
 });
+
+it.each([
+  { prefix: '/queues', expected: '/ops/queues/' },
+  { prefix: '', expected: '/ops/' },
+  { prefix: '/queues', basePath: '/public/queues', expected: '/public/queues/' },
+])('renders $expected when mounted inside /ops', async ({ prefix, basePath, expected }) => {
+  const serverAdapter = new FastifyAdapter();
+  if (basePath) serverAdapter.setBasePath(basePath);
+  createBullBoard({ queues: [], serverAdapter, options: { uiBasePath: uiFixtureBasePath } });
+
+  const app = Fastify();
+  try {
+    app.register(
+      async (scope) => {
+        scope.register(serverAdapter.registerPlugin(), { prefix });
+      },
+      { prefix: '/ops' }
+    );
+    const res = await app.inject(`/ops${prefix}/`);
+    expect(res.statusCode).toBe(200);
+    expect(res.body).toContain(`<base href="${expected}"`);
+  } finally {
+    await app.close();
+  }
+});

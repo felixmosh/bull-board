@@ -90,7 +90,7 @@ export class FastifyAdapter implements IServerAdapter {
   }
 
   public registerPlugin(): FastifyPluginCallback {
-    return (fastify, opts: { prefix?: string }, done) => {
+    return (fastify, _opts, done) => {
       if (!this.statics) {
         throw new Error(`Please call 'setStaticPath' before using 'registerPlugin'`);
       } else if (!this.entryRoute) {
@@ -105,8 +105,8 @@ export class FastifyAdapter implements IServerAdapter {
         throw new Error(`Please call 'setErrorHandler' before using 'registerPlugin'`);
       }
 
-      if (!!opts.prefix && !this.basePath) {
-        this.setBasePath(opts.prefix);
+      if (!this.basePath && fastify.prefix) {
+        this.setBasePath(fastify.prefix);
       }
 
       fastify.register(pointOfView, {
