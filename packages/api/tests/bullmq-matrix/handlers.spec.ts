@@ -63,6 +63,23 @@ describe(`Handlers on bullmq@${EXPECTED_MAJOR}`, () => {
     expect((await queue.getJobScheduler(schedulers[1].key))?.pattern).toBe('0 3 * * *');
   });
 
+  it.each([
+    ['pattern', { pattern: '0 3 * * *' }, { pattern: '0 5 * * *' }],
+    ['interval', { every: 60_000 }, { every: 120_000 }],
+  ])('keeps the start date when the %s of a scheduler is edited', async (_kind, schedule, edit) => {
+    const startDate = Date.now() + 30 * 24 * 60 * 60 * 1000;
+    await queue.upsertJobScheduler('upcoming', { ...schedule, startDate }, { name: 'task' });
+
+    await setupBoard()
+      .patch(`/api/queues/${queue.name}/job-schedulers/upcoming`)
+      .send(edit)
+      .expect(204);
+
+    const updated = await queue.getJobScheduler('upcoming');
+    expect(updated).toMatchObject({ ...edit, startDate });
+    expect(updated?.next).toBeGreaterThanOrEqual(startDate);
+  });
+
   it('rejects an invalid scheduler pattern without persisting a scheduler', async () => {
     const { body } = await setupBoard()
       .post(`/api/queues/${queue.name}/job-schedulers`)
