@@ -1,3 +1,10 @@
+### [v9.15.2](https://github.com/felixmosh/bull-board/compare/v9.15.1...v9.15.2)
+
+> 2026-12-30
+
+### Bug Fixes
+- preserve parent prefixes when inferring the dashboard base path (#1572) (Lucas Oliveira) [`b2aa574`](https://github.com/felixmosh/bull-board/pull/1572)
+
 ### [v9.15.1](https://github.com/felixmosh/bull-board/compare/v9.15.0...v9.15.1)
 
 > 2026-12-23
