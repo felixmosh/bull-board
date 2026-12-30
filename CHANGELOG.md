@@ -1,3 +1,10 @@
+### [v9.15.3](https://github.com/felixmosh/bull-board/compare/v9.15.2...v9.15.3)
+
+> 2026-12-30
+
+### Bug Fixes
+- keep a job scheduler's start date when its schedule is edited (#1571) (Injamul Islam) [`4276d76`](https://github.com/felixmosh/bull-board/pull/1571)
+
 ### [v9.15.2](https://github.com/felixmosh/bull-board/compare/v9.15.1...v9.15.2)
 
 > 2026-12-30
