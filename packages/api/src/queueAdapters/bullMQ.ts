@@ -45,17 +45,13 @@ interface WorkerClient {
 async function workerNames(client: WorkerClient): Promise<Set<string>> {
   const list = await (client.clientList ? client.clientList() : client.client('LIST'));
   const names = new Set<string>();
-  for (const match of list.matchAll(/(?:^| )name=([^ \r\n]+)/gm)) {
-    const name = match[1];
+  for (const [, name] of list.matchAll(/(?:^| )name=([^ \r\n]+)/gm)) {
     names.add(name);
-    // BullMQ accepts an exact name or any name starting with "<clientName>:w:".
-    // Redis prefixes and worker names can themselves contain the separator.
-    for (
-      let i = name.indexOf(WORKER_NAME_SEPARATOR);
-      i !== -1;
-      i = name.indexOf(WORKER_NAME_SEPARATOR, i + 1)
-    ) {
+    // Prefixes and worker names can also contain :w:, so index every possible queue name.
+    let i = name.indexOf(WORKER_NAME_SEPARATOR);
+    while (i !== -1) {
       names.add(name.slice(0, i));
+      i = name.indexOf(WORKER_NAME_SEPARATOR, i + 1);
     }
   }
   return names;
