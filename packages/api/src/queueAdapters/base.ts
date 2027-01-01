@@ -22,6 +22,8 @@ import {
   Status,
 } from '../types';
 
+export type WorkerBatch = Map<object, Promise<Set<string>>>;
+
 type RawClient = Record<string, string>;
 
 const CLIENT_LIST_UNSUPPORTED = 'GCP does not support client list';
@@ -225,6 +227,11 @@ export abstract class BaseAdapter {
    */
   public async getWorkers(): Promise<QueueWorker[] | null> {
     return null;
+  }
+
+  public async hasWorkers(_batch: WorkerBatch): Promise<boolean | null> {
+    const workers = await this.getWorkers();
+    return workers ? workers.length > 0 : null;
   }
 
   /**

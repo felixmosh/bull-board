@@ -1,6 +1,6 @@
 import { errorResponse } from '../errors';
 import { queueProvider } from '../providers/queue';
-import { BaseAdapter } from '../queueAdapters/base';
+import type { BaseAdapter, WorkerBatch } from '../queueAdapters/base';
 import { GetQueuesHasWorkersQuery } from '../schemas/requests';
 import { GetQueuesHasWorkersResponse, GetQueueWorkersResponse } from '../schemas/responses';
 import { BullBoardRequest, ControllerHandlerReturnType } from '../types';
@@ -37,16 +37,13 @@ const hasWorkersCache = new WeakMap<
   { expiresAt: number; result: Promise<boolean | null> }
 >();
 
-function hasWorkers(queue: BaseAdapter): Promise<boolean | null> {
+function hasWorkers(queue: BaseAdapter, batch: WorkerBatch): Promise<boolean | null> {
   const cached = hasWorkersCache.get(queue);
   if (cached && cached.expiresAt > Date.now()) {
     return cached.result;
   }
 
-  const result = queue
-    .getWorkers()
-    .then((workers) => (workers ? workers.length > 0 : null))
-    .catch(() => null);
+  const result = queue.hasWorkers(batch).catch(() => null);
   hasWorkersCache.set(queue, { expiresAt: Date.now() + HAS_WORKERS_TTL, result });
   return result;
 }
@@ -83,8 +80,9 @@ export async function queuesHasWorkersHandler(
       })
     : [...req.queues.entries()];
 
+  const batch: WorkerBatch = new Map();
   const entries = await mapWithConcurrency(queues, HAS_WORKERS_CONCURRENCY, async ([name, queue]) =>
-    (await queue.isVisible(req)) ? ([name, await hasWorkers(queue)] as const) : null
+    (await queue.isVisible(req)) ? ([name, await hasWorkers(queue, batch)] as const) : null
   );
 
   return {

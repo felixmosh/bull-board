@@ -529,7 +529,7 @@ export type UIConfig = Partial<{
   showMetrics?: boolean;
   /**
    * Report the workers connected to each queue. Default: true.
-   * Set to false to drop the per-queue `CLIENT LIST` the board otherwise runs on every poll.
+   * Set to false to disable worker details and periodic worker presence checks.
    */
   showWorkers?: boolean;
   /** Set by createBullBoard when a historyProvider is configured. Enables the history range selector in the UI. */
