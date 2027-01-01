@@ -27,6 +27,30 @@ describe('Global Concurrency', () => {
     await testQueue.close();
   });
 
+  it('skips concurrency on dashboard loads and reads it on demand in read-only mode', async () => {
+    await testQueue.setGlobalConcurrency(7);
+    const adapter = new BullMQAdapter(testQueue, { readOnlyMode: true });
+    const read = jest.spyOn(adapter, 'getGlobalConcurrency');
+    createBullBoard({ queues: [adapter], serverAdapter });
+    const agent = request(serverAdapter.getRouter());
+
+    for (const activeQueue of ['', testQueue.name]) {
+      const { body } = await agent
+        .get('/api/queues')
+        .query({ omitConcurrency: true, activeQueue })
+        .expect(200);
+      expect(body.queues[0]).not.toHaveProperty('globalConcurrency');
+      expect(body.queues[0].counts.waiting).toBe(0);
+    }
+    expect(read).not.toHaveBeenCalled();
+
+    const path = `/api/queues/${testQueue.name}/concurrency`;
+    await agent.get(path).expect(200, { globalConcurrency: 7 });
+    await testQueue.removeGlobalConcurrency();
+    await agent.get(path).expect(200, { globalConcurrency: null });
+    await agent.get('/api/queues/Unknown/concurrency').expect(404);
+  });
+
   it('should return globalConcurrency as null when not set', async () => {
     createBullBoard({
       queues: [new BullMQAdapter(testQueue)],

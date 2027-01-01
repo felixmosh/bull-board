@@ -2,6 +2,7 @@ import type { AppQueue } from '@bull-board/api/typings/app';
 import cn from 'clsx';
 import React, { PropsWithChildren, ReactNode, Suspense, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useQueueConcurrency } from '../../hooks/useQueueConcurrency';
 import { useQueueDefaultJobOptions } from '../../hooks/useQueueDefaultJobOptions';
 import { useQueueRateLimit } from '../../hooks/useQueueRateLimit';
 import { useQueueWorkers } from '../../hooks/useQueueWorkers';
@@ -96,6 +97,11 @@ export const QueueInfoModal = ({
     setOpenSection((current) => (current === section ? '' : section));
   const canEdit = !queue.readOnlyMode;
 
+  const { globalConcurrency } = useQueueConcurrency(
+    queue.name,
+    open && queue.type === 'bullmq' && 'info'
+  );
+
   const totalJobs = queue.statuses.reduce((sum, status) => sum + (queue.counts[status] || 0), 0);
   const { defaultJobOptions } = useQueueDefaultJobOptions(queue.name, open);
   const optionEntries = Object.entries(defaultJobOptions || {});
@@ -135,7 +141,7 @@ export const QueueInfoModal = ({
             label={t('QUEUE.INFO.GLOBAL_CONCURRENCY')}
             action={
               canEdit &&
-              queue.type === 'bullmq' && (
+              globalConcurrency !== undefined && (
                 <EditButton
                   ref={concurrencyRef}
                   label={t('QUEUE.ACTIONS.SET_CONCURRENCY')}
@@ -144,8 +150,10 @@ export const QueueInfoModal = ({
               )
             }
           >
-            {queue.globalConcurrency != null ? (
-              <span className={s.mono}>{queue.globalConcurrency}</span>
+            {globalConcurrency === undefined && queue.type === 'bullmq' ? (
+              <span className={s.muted}>—</span>
+            ) : globalConcurrency != null ? (
+              <span className={s.mono}>{globalConcurrency}</span>
             ) : (
               <span className={s.muted}>{t('QUEUE.INFO.NOT_SET')}</span>
             )}
@@ -239,6 +247,7 @@ export const QueueInfoModal = ({
           <ConcurrencyModalLazy
             open
             queue={queue}
+            initialConcurrency={globalConcurrency}
             finalFocus={concurrencyRef}
             onClose={() => setEditing('')}
           />

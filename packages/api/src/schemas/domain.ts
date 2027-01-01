@@ -245,7 +245,7 @@ export const appQueueSchema = v.object({
   allowCompletedRetries: v.boolean(),
   isPaused: v.boolean(),
   type: queueTypeSchema,
-  globalConcurrency: v.nullable(v.number()),
+  globalConcurrency: v.optional(v.nullable(v.number())),
   activeRateLimitTtl: v.number(),
   supportsGlobalRateLimit: v.boolean(),
   jobSchedulerCount: v.number(),

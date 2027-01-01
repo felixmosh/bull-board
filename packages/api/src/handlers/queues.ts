@@ -96,7 +96,7 @@ async function getAppQueues(
         await Promise.all([
           queue.getJobCounts(),
           queue.isPaused(),
-          queue.getGlobalConcurrency(),
+          query.omitConcurrency === 'true' ? undefined : queue.getGlobalConcurrency(),
           queue.getActiveRateLimitTtl().catch(() => 0),
           queue.getJobSchedulersCount(),
         ]);

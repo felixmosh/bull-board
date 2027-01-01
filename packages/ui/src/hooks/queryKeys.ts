@@ -18,6 +18,7 @@ export const queryKeys = {
   queues: {
     all: ['queues'] as const,
     list: (params: QueuesQueryParams) => ['queues', params] as const,
+    concurrency: (name: string) => ['queues', 'concurrency', name] as const,
     search: (params: JobSearchQueryParams) => ['queues', 'search', params] as const,
   },
   queueWorkers: (queueName: string | null) => ['queueWorkers', queueName] as const,

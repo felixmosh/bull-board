@@ -1,8 +1,9 @@
 import type { AppQueue } from '@bull-board/api/typings/app';
 import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { ConcurrencyModal } from '../../src/components/ConcurrencyModal/ConcurrencyModal';
 import { QueueInfoModal } from '../../src/components/QueueInfoModal/QueueInfoModal';
 import { useSettingsStore } from '../../src/hooks/useSettings';
-import { createWrapper, makeQueue, render } from '../testUtils';
+import { createWrapper, deferred, makeQueue, render } from '../testUtils';
 
 beforeEach(() => {
   useSettingsStore.setState({ pollingInterval: 0 });
@@ -11,6 +12,8 @@ beforeEach(() => {
 function renderInfo(overrides: Partial<AppQueue> = {}) {
   const queue = makeQueue('Emails.Welcome', overrides);
   const api = {
+    getQueueConcurrency: jest.fn(async () => ({ globalConcurrency: 17 })),
+    setGlobalConcurrency: jest.fn(async () => ({})),
     getQueues: jest.fn(() => Promise.resolve({ queues: [queue] })),
     getQueueWorkers: jest.fn(() => Promise.resolve({ workers: null })),
     getQueueDefaultJobOptions: jest.fn(() => Promise.resolve({})),
@@ -25,11 +28,17 @@ function renderInfo(overrides: Partial<AppQueue> = {}) {
 
 describe('QueueInfoModal edit actions', () => {
   it('opens the concurrency dialog from the row showing the value', async () => {
-    renderInfo();
+    const api = renderInfo();
 
     fireEvent.click(await screen.findByLabelText('QUEUE.ACTIONS.SET_CONCURRENCY'));
 
-    expect(await screen.findByText('CONCURRENCY.DESCRIPTION')).toBeTruthy();
+    const input = await screen.findByRole('spinbutton');
+    expect((input as HTMLInputElement).value).toBe('17');
+    api.getQueueConcurrency.mockResolvedValueOnce({ globalConcurrency: 23 });
+    fireEvent.change(input, { target: { value: '23' } });
+    fireEvent.click(screen.getByText('CONCURRENCY.SAVE'));
+    expect(await screen.findByText('23')).toBeTruthy();
+    expect(api.setGlobalConcurrency).toHaveBeenCalledWith('Emails.Welcome', 23);
   });
 
   it('opens the rate limit dialog from the row showing the value', async () => {
@@ -55,4 +64,30 @@ describe('QueueInfoModal edit actions', () => {
     expect(screen.queryByLabelText('QUEUE.ACTIONS.SET_CONCURRENCY')).toBeNull();
     expect(screen.queryByLabelText('QUEUE.ACTIONS.SET_RATE_LIMIT')).toBeNull();
   });
+});
+
+function renderEditor(getQueueConcurrency: () => Promise<{ globalConcurrency: number }>) {
+  const { Wrapper } = createWrapper({ api: { getQueueConcurrency } });
+  render(<ConcurrencyModal open queue={makeQueue('First')} onClose={() => {}} />, {
+    wrapper: Wrapper,
+  });
+}
+
+it('loads the saved limit before allowing edits from a queue action', async () => {
+  const pending = deferred<{ globalConcurrency: number }>();
+  renderEditor(() => pending.promise);
+  expect(screen.queryByRole('spinbutton')).toBeNull();
+  expect(screen.getByText('CONCURRENCY.SAVE').closest('button')?.disabled).toBe(true);
+  pending.resolve({ globalConcurrency: 42 });
+  const input = await screen.findByRole('spinbutton');
+  expect((input as HTMLInputElement).value).toBe('42');
+});
+
+it('keeps saving disabled when the queue action cannot read the limit', async () => {
+  renderEditor(async () => {
+    throw new Error('Read failed');
+  });
+  expect(await screen.findByText('ERRORS.INTERNAL_SERVER_ERROR')).toBeTruthy();
+  expect(screen.queryByRole('spinbutton')).toBeNull();
+  expect(screen.getByText('CONCURRENCY.SAVE').closest('button')?.disabled).toBe(true);
 });

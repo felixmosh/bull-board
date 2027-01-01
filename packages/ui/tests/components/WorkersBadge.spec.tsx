@@ -18,6 +18,7 @@ function renderBadges(
 ) {
   const api = {
     getQueuesHasWorkers: jest.fn(() => Promise.resolve({ hasWorkers })),
+    getQueueConcurrency: jest.fn(async () => ({ globalConcurrency: 19 })),
     getQueueWorkers: jest.fn(() => Promise.resolve({ workers: [] })),
     getQueueDefaultJobOptions: jest.fn(() => Promise.resolve({})),
   };
@@ -99,10 +100,14 @@ describe('WorkersBadge', () => {
   it('opens the queue info panel on the workers section', async () => {
     const api = renderBadges({ 'Search.IndexUpdate': false });
 
-    fireEvent.click(await screen.findByRole('button'));
+    const badge = await screen.findByRole('button');
+    expect(api.getQueueConcurrency).not.toHaveBeenCalled();
+    fireEvent.click(badge);
 
     await waitFor(() => expect(screen.getByText('QUEUE.INFO.TITLE')).toBeTruthy());
     expect(screen.getByText('QUEUE.WORKERS.EMPTY')).toBeTruthy();
     expect(api.getQueueWorkers).toHaveBeenCalledWith('Search.IndexUpdate');
+    fireEvent.click(screen.getByText('QUEUE.INFO.OVERVIEW'));
+    expect(await screen.findByText('19')).toBeTruthy();
   });
 });
