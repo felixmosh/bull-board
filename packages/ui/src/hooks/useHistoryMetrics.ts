@@ -6,7 +6,7 @@ import type {
 import { useQuery } from '@tanstack/react-query';
 import { queryKeys } from './queryKeys';
 import { useApi } from './useApi';
-import { useSettingsStore } from './useSettings';
+import { historyRefetchInterval, useSettingsStore } from './useSettings';
 
 export interface UseHistoryMetricsParams {
   queue?: string;
@@ -21,13 +21,12 @@ export interface UseHistoryMetricsParams {
 
 export function useHistoryMetrics(params: UseHistoryMetricsParams) {
   const api = useApi();
-  const pollingInterval = useSettingsStore(({ pollingInterval }) => pollingInterval);
   const { enabled = true, ...queryParams } = params;
 
   const { data, isPending } = useQuery({
     queryKey: queryKeys.historyMetrics(queryParams),
     queryFn: () => api.getHistoryMetrics(queryParams),
-    refetchInterval: pollingInterval > 0 ? pollingInterval * 1000 : false,
+    refetchInterval: useSettingsStore(historyRefetchInterval),
     enabled,
   });
 

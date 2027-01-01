@@ -6,7 +6,7 @@ import type {
 import { useQuery } from '@tanstack/react-query';
 import { queryKeys } from './queryKeys';
 import { useApi } from './useApi';
-import { useSettingsStore } from './useSettings';
+import { historyRefetchInterval, useSettingsStore } from './useSettings';
 
 export interface UseLatencyMetricsParams {
   queue?: string;
@@ -21,13 +21,12 @@ export interface UseLatencyMetricsParams {
 
 export function useLatencyMetrics(params: UseLatencyMetricsParams) {
   const api = useApi();
-  const pollingInterval = useSettingsStore(({ pollingInterval }) => pollingInterval);
   const { enabled = true, ...queryParams } = params;
 
   const { data, isPending } = useQuery({
     queryKey: queryKeys.latencyMetrics(queryParams),
     queryFn: () => api.getLatencyMetrics(queryParams),
-    refetchInterval: pollingInterval > 0 ? pollingInterval * 1000 : false,
+    refetchInterval: useSettingsStore(historyRefetchInterval),
     enabled,
   });
 
