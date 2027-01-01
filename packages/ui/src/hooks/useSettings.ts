@@ -114,3 +114,7 @@ export const useSettingsStore = create<SettingsState>()(
     }
   )
 );
+
+// Recorded metrics update once a minute.
+export const historyRefetchInterval = ({ pollingInterval }: SettingsState) =>
+  pollingInterval > 0 ? Math.max(60, pollingInterval) * 1000 : false;
