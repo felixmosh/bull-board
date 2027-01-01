@@ -15,11 +15,7 @@ export interface ConcurrencyModalProps {
   onClose(): void;
 }
 
-export const ConcurrencyModal = (props: ConcurrencyModalProps) => (
-  <ConcurrencyEditor key={props.queue.name} {...props} />
-);
-
-const ConcurrencyEditor = ({
+export const ConcurrencyModal = ({
   open,
   onClose,
   queue,
@@ -28,11 +24,11 @@ const ConcurrencyEditor = ({
 }: ConcurrencyModalProps) => {
   const actions = useQueueActions();
   const { t } = useTranslation();
-  const { globalConcurrency, loading } = useQueueConcurrency(
+  const { globalConcurrency: fetched, loading } = useQueueConcurrency(
     queue.name,
     open && initialConcurrency === undefined && 'edit'
   );
-  const current = initialConcurrency === undefined ? globalConcurrency : initialConcurrency;
+  const current = initialConcurrency === undefined ? fetched : initialConcurrency;
   const [draft, setDraft] = useState<string>();
   const value = draft ?? String(current ?? '');
 

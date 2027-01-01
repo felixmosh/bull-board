@@ -66,13 +66,16 @@ describe('QueueInfoModal edit actions', () => {
   });
 });
 
-it('loads the saved limit before allowing edits from a queue action', async () => {
-  const pending = deferred<{ globalConcurrency: number }>();
-  const api = { getQueueConcurrency: () => pending.promise };
-  const { Wrapper } = createWrapper({ api });
+function renderEditor(getQueueConcurrency: () => Promise<{ globalConcurrency: number }>) {
+  const { Wrapper } = createWrapper({ api: { getQueueConcurrency } });
   render(<ConcurrencyModal open queue={makeQueue('First')} onClose={() => {}} />, {
     wrapper: Wrapper,
   });
+}
+
+it('loads the saved limit before allowing edits from a queue action', async () => {
+  const pending = deferred<{ globalConcurrency: number }>();
+  renderEditor(() => pending.promise);
   expect(screen.queryByRole('spinbutton')).toBeNull();
   expect(screen.getByText('CONCURRENCY.SAVE').closest('button')?.disabled).toBe(true);
   pending.resolve({ globalConcurrency: 42 });
@@ -81,14 +84,8 @@ it('loads the saved limit before allowing edits from a queue action', async () =
 });
 
 it('keeps saving disabled when the queue action cannot read the limit', async () => {
-  const api = {
-    getQueueConcurrency: async () => {
-      throw new Error('Read failed');
-    },
-  };
-  const { Wrapper } = createWrapper({ api });
-  render(<ConcurrencyModal open queue={makeQueue('First')} onClose={() => {}} />, {
-    wrapper: Wrapper,
+  renderEditor(async () => {
+    throw new Error('Read failed');
   });
   expect(await screen.findByText('ERRORS.INTERNAL_SERVER_ERROR')).toBeTruthy();
   expect(screen.queryByRole('spinbutton')).toBeNull();

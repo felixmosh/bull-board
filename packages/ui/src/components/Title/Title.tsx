@@ -62,7 +62,7 @@ export const Title = () => {
           {queue.description && <p className={s.description}>{queue.description}</p>}
         </>
       )}
-      <Suspense fallback={null}>
+      <Suspense key={queue.name} fallback={null}>
         {infoOpen && (
           <QueueInfoModalLazy open={infoOpen} queue={queue} onClose={() => setInfoOpen(false)} />
         )}

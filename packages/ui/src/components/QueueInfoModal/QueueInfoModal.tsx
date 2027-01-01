@@ -82,11 +82,7 @@ function formatOptionValue(value: unknown): string {
 
 export type InfoSection = 'overview' | 'workers' | 'defaults' | 'description';
 
-export const QueueInfoModal = (props: QueueInfoModalProps) => (
-  <QueueInfoPanel key={props.queue.name} {...props} />
-);
-
-const QueueInfoPanel = ({
+export const QueueInfoModal = ({
   open,
   queue,
   onClose,

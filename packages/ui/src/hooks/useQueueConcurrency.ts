@@ -7,7 +7,7 @@ export function useQueueConcurrency(queueName: string, mode: false | 'info' | 'e
   const api = useApi();
   const pollingInterval = useSettingsStore((state) => state.pollingInterval);
   const { data, isFetchedAfterMount, isError } = useQuery({
-    queryKey: queryKeys.queueConcurrency(queueName),
+    queryKey: queryKeys.queues.concurrency(queueName),
     queryFn: ({ signal }) => api.getQueueConcurrency(queueName, signal),
     enabled: !!mode,
     refetchInterval: mode === 'info' && pollingInterval > 0 ? pollingInterval * 1000 : false,

@@ -367,6 +367,7 @@ export const QueuePage = () => {
         )}
         {modal.isMounted('concurrency') && (
           <ConcurrencyModalLazy
+            key={queue.name}
             open={modal.isOpen('concurrency')}
             onClose={modal.close('concurrency')}
             queue={queue}
