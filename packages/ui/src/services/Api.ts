@@ -24,6 +24,7 @@ import {
   GetQueueDefaultJobOptionsResponse,
   GetQueueJobDataSchemaResponse,
   GetQueueMetricsResponse,
+  GetQueueConcurrencyResponse,
   GetQueueRateLimitResponse,
   GetJobSearchInspectionResponse,
   GetQueueSearchFieldsResponse,
@@ -65,7 +66,9 @@ export class Api {
     page: string;
     jobsPerPage: number;
   }): Promise<GetQueuesResponse> {
-    return this.axios.get(`/queues`, { params: { activeQueue, status, page, jobsPerPage } });
+    return this.axios.get(`/queues`, {
+      params: { activeQueue, status, page, jobsPerPage, omitConcurrency: true },
+    });
   }
 
   public getQueueWorkers(queueName: string): Promise<GetQueueWorkersResponse> {
@@ -246,6 +249,13 @@ export class Api {
     return this.axios.put(
       `/queues/${encodeURIComponent(queueName)}/${encodeURIComponent(jobId)}/remove-unprocessed-children`
     );
+  }
+
+  public getQueueConcurrency(
+    queueName: string,
+    signal: AbortSignal
+  ): Promise<GetQueueConcurrencyResponse> {
+    return this.axios.get(`/queues/${encodeURIComponent(queueName)}/concurrency`, { signal });
   }
 
   public setGlobalConcurrency(queueName: string, concurrency: number) {

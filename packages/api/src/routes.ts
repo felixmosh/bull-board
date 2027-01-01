@@ -6,6 +6,7 @@ import { defaultJobOptionsHandler } from './handlers/defaultJobOptions';
 import { changeJobDelayHandler, changeJobPriorityHandler } from './handlers/editJob';
 import { emptyQueueHandler } from './handlers/emptyQueue';
 import { entryPoint } from './handlers/entryPoint';
+import { getGlobalConcurrencyHandler } from './handlers/getGlobalConcurrency';
 import { jobHandler } from './handlers/job';
 import { jobDataSchemaHandler } from './handlers/jobDataSchema';
 import { jobFlowHandler } from './handlers/jobFlow';
@@ -234,6 +235,15 @@ export const appRoutes: AppRouteDefs = {
         response: 'GetQueueWorkersResponse',
       },
       handler: queueWorkersHandler,
+    }),
+    defineRoute({
+      method: 'get',
+      route: '/api/queues/:queueName/concurrency',
+      spec: {
+        summary: 'Read the global concurrency limit of one queue.',
+        response: 'GetQueueConcurrencyResponse',
+      },
+      handler: getGlobalConcurrencyHandler,
     }),
     defineRoute({
       method: 'get',

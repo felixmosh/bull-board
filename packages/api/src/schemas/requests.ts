@@ -44,6 +44,7 @@ function clampedInteger(fallback: number, minimum: number, maximum: number) {
 
 export const getQueuesQuerySchema = v.object({
   activeQueue: v.optional(v.string()),
+  omitConcurrency: v.optional(v.picklist(['true', 'false'])),
   status: v.optional(statusSchema),
   page: v.optional(queryInteger(key('ERRORS.INVALID_QUERY_PARAM'), 1), '1'),
   jobsPerPage: v.optional(

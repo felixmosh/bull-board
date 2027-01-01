@@ -88,6 +88,7 @@ List every visible queue with its job counts, and the jobs of the active queue.
 | Parameter | In | Required | Type |
 | --- | --- | --- | --- |
 | `activeQueue` | query | no | string |
+| `omitConcurrency` | query | no | `true` \| `false` |
 | `status` | query | no | Status |
 | `page` | query | no | string |
 | `jobsPerPage` | query | no | string |
@@ -133,6 +134,28 @@ List the workers currently consuming one queue.
 | `queueName` | path | yes | string |
 
 Responds `200` with [`GetQueueWorkersResponse`](#getqueueworkersresponse).
+
+### `GET /api/queues/{queueName}/concurrency`
+
+Read the global concurrency limit of one queue.
+
+| Parameter | In | Required | Type |
+| --- | --- | --- | --- |
+| `queueName` | path | yes | string |
+
+Responds `200` with [`GetQueueConcurrencyResponse`](#getqueueconcurrencyresponse).
+
+### `PUT /api/queues/{queueName}/concurrency`
+
+Set the global concurrency limit of one queue.
+
+| Parameter | In | Required | Type |
+| --- | --- | --- | --- |
+| `queueName` | path | yes | string |
+
+Request body: [`SetGlobalConcurrencyBody`](#setglobalconcurrencybody)
+
+Responds `200` with [`EmptyResponse`](#emptyresponse).
 
 ### `GET /api/queues/{queueName}/rate-limit`
 
@@ -293,18 +316,6 @@ Resume one queue.
 | Parameter | In | Required | Type |
 | --- | --- | --- | --- |
 | `queueName` | path | yes | string |
-
-Responds `200` with [`EmptyResponse`](#emptyresponse).
-
-### `PUT /api/queues/{queueName}/concurrency`
-
-Set the global concurrency limit of one queue.
-
-| Parameter | In | Required | Type |
-| --- | --- | --- | --- |
-| `queueName` | path | yes | string |
-
-Request body: [`SetGlobalConcurrencyBody`](#setglobalconcurrencybody)
 
 Responds `200` with [`EmptyResponse`](#emptyresponse).
 
@@ -668,7 +679,7 @@ Responds `200` with [`GetRedisStatsResponse`](#getredisstatsresponse).
 | `allowCompletedRetries` | boolean | yes |
 | `isPaused` | boolean | yes |
 | `type` | QueueType | yes |
-| `globalConcurrency` | number \| null | yes |
+| `globalConcurrency` | number \| null | no |
 | `activeRateLimitTtl` | number | yes |
 | `supportsGlobalRateLimit` | boolean | yes |
 | `jobSchedulerCount` | number | yes |
@@ -945,6 +956,12 @@ Responds `200` with [`GetRedisStatsResponse`](#getredisstatsresponse).
 
 `object`
 
+### GetQueueConcurrencyResponse
+
+| Field | Type | Required |
+| --- | --- | --- |
+| `globalConcurrency` | number \| null | yes |
+
 ### GetQueueRateLimitResponse
 
 | Field | Type | Required |
@@ -1086,6 +1103,7 @@ Responds `200` with [`GetRedisStatsResponse`](#getredisstatsresponse).
 | Field | Type | Required |
 | --- | --- | --- |
 | `activeQueue` | string | no |
+| `omitConcurrency` | `true` \| `false` | no |
 | `status` | Status | no |
 | `page` | string | no |
 | `jobsPerPage` | string | no |

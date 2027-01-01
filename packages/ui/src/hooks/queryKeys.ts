@@ -32,6 +32,7 @@ export const queryKeys = {
     ['searchInspection', queueName, jobId] as const,
   jobDataSchema: (queueName: string | null) => ['jobDataSchema', queueName] as const,
   defaultJobOptions: (queueName: string | null) => ['defaultJobOptions', queueName] as const,
+  queueConcurrency: (queueName: string) => ['queueConcurrency', queueName] as const,
   queueRateLimit: (queueName: string | null) => ['queueRateLimit', queueName] as const,
   historyMetrics: (params: {
     queue?: string;

@@ -142,10 +142,16 @@ export function useQueueActions(): QueueActions {
     });
 
   const setGlobalConcurrency = (queueName: string, concurrency: number) =>
-    withConfirmAndUpdate(() => api.setGlobalConcurrency(queueName, concurrency), {
-      description: '',
-      shouldConfirm: false,
-    });
+    withConfirmAndUpdate(
+      async () => {
+        await api.setGlobalConcurrency(queueName, concurrency);
+        await queryClient.invalidateQueries({ queryKey: queryKeys.queueConcurrency(queueName) });
+      },
+      {
+        description: '',
+        shouldConfirm: false,
+      }
+    );
 
   const setQueueRateLimit = (queueName: string, rateLimit: QueueRateLimit | null) =>
     withConfirmAndUpdate(() => api.setQueueRateLimit(queueName, rateLimit), {
