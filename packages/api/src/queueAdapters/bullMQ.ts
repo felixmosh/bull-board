@@ -21,7 +21,7 @@ import {
   RedisStats,
   Status,
 } from '../types';
-import { BaseAdapter } from './base';
+import { BaseAdapter, type WorkerBatch } from './base';
 import { clusterInfo, isCluster } from './clusterInfo';
 
 /** The `:w:<name>` suffix BullMQ appends to the connection name of a named worker. */
@@ -29,10 +29,32 @@ const WORKER_NAME_SEPARATOR = ':w:';
 
 // v5 exposes the Redis connection on `Queue#client`; v6 moved it behind pluggable backends.
 interface VersionedQueue {
+  clientName?: () => string;
   client?: Promise<RedisClient>;
   getBackend?: () =>
     | { client?: Promise<RedisClient>; connection?: { pool?: QueryablePool } }
     | undefined;
+}
+
+// Earlier BullMQ v5 releases expose the raw ioredis client.
+interface WorkerClient {
+  clientList?: () => Promise<string>;
+  client(command: 'LIST'): Promise<string>;
+}
+
+async function workerNames(client: WorkerClient): Promise<Set<string>> {
+  const list = await (client.clientList ? client.clientList() : client.client('LIST'));
+  const names = new Set<string>();
+  for (const [, name] of list.matchAll(/(?:^| )name=([^ \r\n]+)/gm)) {
+    names.add(name);
+    // Prefixes and worker names can also contain :w:, so index every possible queue name.
+    let i = name.indexOf(WORKER_NAME_SEPARATOR);
+    while (i !== -1) {
+      names.add(name.slice(0, i));
+      i = name.indexOf(WORKER_NAME_SEPARATOR, i + 1);
+    }
+  }
+  return names;
 }
 
 interface QueryablePool {
@@ -128,6 +150,25 @@ export class BullMQAdapter extends BaseAdapter {
       clients as unknown as Record<string, string>[],
       WORKER_NAME_SEPARATOR
     );
+  }
+
+  public override async hasWorkers(batch: WorkerBatch): Promise<boolean | null> {
+    const queue = this.queue as unknown as VersionedQueue;
+    if (this.getWorkers !== BullMQAdapter.prototype.getWorkers || !queue.clientName) {
+      return super.hasWorkers(batch);
+    }
+
+    const client = await this.resolveRedisClient();
+    if (!client || isCluster(client)) {
+      return super.hasWorkers(batch);
+    }
+
+    let names = batch.get(client);
+    if (!names) {
+      names = workerNames(client as unknown as WorkerClient);
+      batch.set(client, names);
+    }
+    return (await names).has(queue.clientName());
   }
 
   public async clean(jobStatus: JobCleanStatus, graceTimeMs: number): Promise<void> {

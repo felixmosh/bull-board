@@ -10,6 +10,7 @@ import type {
 import { ExpressAdapter } from '@bull-board/express';
 import Bull from 'bull';
 import { Queue, Worker, type WorkerOptions } from 'bullmq';
+import { Redis } from 'ioredis';
 import request from 'supertest';
 
 const connection = {
@@ -200,6 +201,76 @@ describe('Queue workers', () => {
         addr: expect.stringContaining(':'),
         age: expect.any(Number),
       });
+    });
+  });
+
+  describe('BullMQ queues sharing Redis', () => {
+    const prefix = 'board:w:test';
+    let redis: Redis;
+    let queues: Queue[];
+    let worker: Worker | undefined;
+
+    beforeEach(async () => {
+      redis = new Redis(connection);
+      const shared = redis as unknown as WorkerOptions['connection'];
+      queues = [
+        new Queue('Shared', { connection: shared, prefix }),
+        new Queue('Idle', { connection: shared, prefix }),
+        new Queue('Separate', { connection }),
+        new Queue('Idle2', { connection: shared, prefix }),
+        new Queue('Shared', { connection: shared, prefix: 'other' }),
+      ];
+      await Promise.all(queues.map((queue) => queue.waitUntilReady()));
+      const adapters = queues.map(
+        (queue) =>
+          new BullMQAdapter(queue, { prefix: queue.opts.prefix === 'other' ? 'other-' : '' })
+      );
+      createBullBoard({ queues: adapters, serverAdapter });
+    });
+
+    afterEach(async () => {
+      jest.restoreAllMocks();
+      await worker?.close();
+      worker = undefined;
+      await Promise.all(
+        queues.map(async (queue) => {
+          await queue.obliterate({ force: true });
+          await queue.close();
+        })
+      );
+      redis.disconnect();
+    });
+
+    it('reads one list across concurrency slots and refreshes it after expiry', async () => {
+      worker = await startWorker('Shared', { prefix, name: 'one:w:two' });
+      await waitForWorkers(serverAdapter, 'Shared');
+      const command = jest.spyOn(redis, 'client');
+
+      expect(await fetchHasWorkers(serverAdapter)).toEqual({
+        Shared: true,
+        Idle: false,
+        Idle2: false,
+        Separate: false,
+        'other-Shared': false,
+      });
+      await fetchHasWorkers(serverAdapter);
+      expect(command.mock.calls).toEqual([['LIST']]);
+
+      await worker.close();
+      worker = undefined;
+      jest.spyOn(Date, 'now').mockReturnValue(Date.now() + 30_001);
+      expect((await fetchHasWorkers(serverAdapter)).Shared).toBe(false);
+      expect(command.mock.calls).toEqual([['LIST'], ['LIST']]);
+    });
+
+    it('shares a failed lookup only within its connection', async () => {
+      const command = jest.spyOn(redis, 'client').mockRejectedValue(new Error('NOPERM'));
+      expect(await fetchHasWorkers(serverAdapter, ['Shared', 'Idle', 'Separate'])).toEqual({
+        Shared: null,
+        Idle: null,
+        Separate: false,
+      });
+      expect(command).toHaveBeenCalledTimes(1);
     });
   });
 
