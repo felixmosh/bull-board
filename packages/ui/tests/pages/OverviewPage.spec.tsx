@@ -36,7 +36,7 @@ it('queue cards do not observe the queues query', async () => {
   expect(observersFor50).toBe(observersFor5);
 });
 
-it('asks about workers only for the queue cards in view', async () => {
+it('requests workers and metrics only for the queue cards in view', async () => {
   const observed: { target: Element; callback: IntersectionObserverCallback }[] = [];
   global.IntersectionObserver = class {
     constructor(private callback: IntersectionObserverCallback) {}
@@ -48,9 +48,10 @@ it('asks about workers only for the queue cards in view', async () => {
 
   try {
     const queues = ['seen', 'unseen'].map((name) => makeQueue(name));
+    const getMetrics = jest.fn(async () => ({ completed: null, failed: null }));
     const getQueuesHasWorkers = jest.fn(() => Promise.resolve({ hasWorkers: { seen: false } }));
     const { Wrapper } = createWrapper({
-      api: { getQueues: () => Promise.resolve({ queues }), getQueuesHasWorkers },
+      api: { getQueues: () => Promise.resolve({ queues }), getQueuesHasWorkers, getMetrics },
       history: createMemoryHistory({ initialEntries: ['/'] }),
     });
 
@@ -65,6 +66,7 @@ it('asks about workers only for the queue cards in view', async () => {
     });
 
     await waitFor(() => expect(getQueuesHasWorkers).toHaveBeenCalled());
+    expect(getMetrics.mock.calls).toEqual([['seen']]);
     expect(getQueuesHasWorkers).toHaveBeenCalledTimes(1);
     expect(getQueuesHasWorkers).toHaveBeenCalledWith(['seen']);
   } finally {
